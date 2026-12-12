@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a time at Fade Lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header data-mesora-id="book.header.1">
+  <p class="shop" data-mesora-id="book.shop-name.1">Fade Lab</p>
+  <a href="tel:+233200000000" data-mesora-id="book.phone-link.1">020 000 0000</a>
+</header>
+<main>
+  <h1 data-mesora-id="book.form-title.1">Book a time</h1>
+  <form id="booking">
+    <div class="field">
+      <label for="name">Your name</label>
+      <input id="name" name="customer_name" autocomplete="name" required data-mesora-id="book.name-input.1">
+    </div>
+    <div class="field">
+      <label for="phone">Phone number</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required data-mesora-id="book.phone-input.1">
+      <p class="hint">We'll text you if anything changes.</p>
+    </div>
+    <div class="field">
+      <label for="time">Time</label>
+      <input id="time" name="starts_at" type="datetime-local" required data-mesora-id="book.time-input.1">
+      <p class="hint">Open 8am to 8pm. Each slot is 30 minutes.</p>
+    </div>
+    <button class="primary" type="submit" data-mesora-id="book.submit-button.1">Book this time</button>
+  </form>
+  <p id="sent" class="hint" role="status"></p>
+</main>
+<script>
+  document.getElementById("booking").addEventListener("submit", (e) => {
+    e.preventDefault();
+    document.getElementById("sent").textContent = "This is a sample app, so nothing was saved.";
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "contract_version": "1",
+  "project_name": "Fade Lab bookings",
+  "purpose": "Customers of a barbershop in Ho book a time and leave their phone number. The barber sees the day's bookings.",
+  "app_type": "booking",
+  "source": "voice",
+  "language": "en",
+  "users": ["customers", "barber"],
+  "pages": [
+    {
+      "id": "book",
+      "title": "Book a time",
+      "purpose": "A customer picks a time and leaves their details",
+      "audience": "customers",
+      "sections": [
+        {"id": "header", "kind": "header", "title": "Fade Lab", "notes": "Shop name and phone number"},
+        {
+          "id": "booking-form",
+          "kind": "form",
+          "title": "Book a time",
+          "entity": "Booking",
+          "fields": ["customer_name", "phone", "starts_at"],
+          "actions": ["book a time"]
+        }
+      ]
+    },
+    {
+      "id": "bookings",
+      "title": "Today's bookings",
+      "purpose": "The barber sees who is coming and when",
+      "audience": "barber",
+      "sections": [
+        {
+          "id": "booking-table",
+          "kind": "table",
+          "title": "Today's bookings",
+          "entity": "Booking",
+          "fields": ["starts_at", "customer_name", "phone"],
+          "actions": ["see today's bookings", "cancel a booking"]
+        }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "Booking",
+      "description": "One customer's appointment",
+      "fields": [
+        {"name": "customer_name", "type": "str", "required": true, "unique": false, "read_only": false, "description": "Customer's name"},
+        {"name": "phone", "type": "str", "required": true, "unique": false, "read_only": false, "description": "Ghana phone number"},
+        {"name": "starts_at", "type": "datetime", "required": true, "unique": true, "read_only": false, "description": "Start of the 30-minute slot"}
+      ],
+      "belongs_to": []
+    }
+  ],
+  "rules": ["No two bookings at the same time", "Bookings only between 8am and 8pm"],
+  "style": {
+    "colors": {
+      "text": "#14181f",
+      "text_muted": "#45484d",
+      "bg": "#ffffff",
+      "surface": "#f2f4f7",
+      "line": "#d5d9e0",
+      "accent": "#0b57d0",
+      "danger": "#b3261e"
+    },
+    "font_display": "Radio Canada Big",
+    "font_body": "Atkinson Hyperlegible",
+    "radius_px": [8, 12, 20],
+    "density": "comfortable"
+  },
+  "design": null,
+  "open_questions": [],
+  "readback": "A booking app for your barbershop. Customers pick a time and leave their name and phone number, and you see today's bookings. No two people can book the same time. Shall I build it?",
+  "confirmed": true,
+  "confirmed_at": "2026-12-12T10:00:00Z"
+}

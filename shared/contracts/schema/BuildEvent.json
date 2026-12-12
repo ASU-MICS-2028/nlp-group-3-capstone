@@ -1,0 +1,67 @@
+{
+  "additionalProperties": false,
+  "description": "Progress streamed to the UI. Sent inside the existing core.events.Event as\nEvent(type=\"status\", agent=\"build\", detail=message, data=build_event.model_dump(mode=\"json\")).",
+  "properties": {
+    "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+    },
+    "message": {
+      "description": "Short, plain, can be read aloud, e.g. 'Checking the booking form'",
+      "title": "Message",
+      "type": "string"
+    },
+    "progress": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Progress"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "stage": {
+      "enum": [
+        "queued",
+        "understanding",
+        "building",
+        "checking",
+        "deploying",
+        "ready",
+        "failed"
+      ],
+      "title": "Stage",
+      "type": "string"
+    },
+    "version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Version"
+    }
+  },
+  "required": [
+    "project_id",
+    "stage",
+    "message",
+    "at"
+  ],
+  "title": "BuildEvent",
+  "type": "object"
+}

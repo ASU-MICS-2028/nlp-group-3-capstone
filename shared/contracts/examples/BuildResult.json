@@ -1,0 +1,36 @@
+{
+  "contract_version": "1",
+  "project_id": "fade-lab-bookings",
+  "version": 1,
+  "status": "ready",
+  "preview_url": "/p/fade-lab-bookings/v1/",
+  "api_docs_url": "/api/app/docs",
+  "screenshots": [
+    {"page": "book", "url": "/api/previews/fade-lab-bookings/v1/book.png", "width": 390, "height": 844},
+    {"page": "bookings", "url": "/api/previews/fade-lab-bookings/v1/bookings.png", "width": 1440, "height": 900}
+  ],
+  "element_ids": [
+    "book.header.1",
+    "book.shop-name.1",
+    "book.phone-link.1",
+    "book.form-title.1",
+    "book.name-input.1",
+    "book.phone-input.1",
+    "book.time-input.1",
+    "book.submit-button.1",
+    "bookings.page-title.1",
+    "bookings.table.1",
+    "bookings.cancel-button.1"
+  ],
+  "checks": {
+    "build": {"status": "passed", "summary": "Frontend and API built", "details": []},
+    "tests": {"status": "passed", "summary": "12 passed in 1.4s", "details": []},
+    "visual": {"status": "passed", "summary": "2 pages render with no console errors", "details": []},
+    "design": {"status": "passed", "summary": "Contrast and design rules pass", "details": []},
+    "match": {"status": "skipped", "summary": "No uploaded images", "details": []},
+    "safety": {"status": "passed", "summary": "No login or payment fields", "details": []}
+  },
+  "summary": "Your booking app is ready: customers can book a time, and you can see today's bookings.",
+  "known_failures": [],
+  "error": null
+}

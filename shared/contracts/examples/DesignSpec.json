@@ -1,0 +1,35 @@
+{
+  "images": [
+    {
+      "id": "sketch-booking",
+      "filename": "sketch-booking.jpg",
+      "url": "/api/uploads/sketch-booking.jpg",
+      "screen": "booking page"
+    }
+  ],
+  "copy_parts": ["layout"],
+  "screens": [
+    {
+      "image_id": "sketch-booking",
+      "name": "booking page",
+      "regions": [
+        {
+          "id": "header",
+          "kind": "header",
+          "box": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 0.15},
+          "description": "Shop name on the left, phone number on the right",
+          "components": ["text: shop name", "link: phone number"]
+        },
+        {
+          "id": "form",
+          "kind": "form",
+          "box": {"x": 0.1, "y": 0.2, "width": 0.8, "height": 0.6},
+          "description": "Three stacked fields and a wide button",
+          "components": ["text input: name", "phone input: phone", "date-time input: time", "button: Book"]
+        }
+      ]
+    }
+  ],
+  "tokens": null,
+  "notes": ["Hand-drawn sketch, so colours and fonts come from the design system"]
+}
