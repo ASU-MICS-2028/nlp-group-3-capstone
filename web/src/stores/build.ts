@@ -4,8 +4,14 @@ import type { BuildEvent, BuildResult } from "@contracts";
 
 export type Stage = BuildEvent["stage"];
 
-// The order the timeline shows. "failed" is not a step: it replaces the step that broke.
-export const STAGES: Stage[] = ["queued", "understanding", "building", "checking", "deploying", "ready"];
+// The steps the building screen shows, and which build stages each one covers.
+// "ready" finishes the last step; "failed" marks the step the build was on.
+export const STEPS: { label: string; stages: Stage[] }[] = [
+  { label: "Understanding your request", stages: ["queued", "understanding"] },
+  { label: "Building pages", stages: ["building"] },
+  { label: "Checking it works", stages: ["checking"] },
+  { label: "Putting it online", stages: ["deploying"] },
+];
 
 interface BuildState {
   building: boolean;
@@ -20,6 +26,9 @@ interface BuildState {
   finish: (result: BuildResult) => void;
   setVersions: (versions: BuildResult[]) => void;
   view: (version: number) => void;
+  cancel: () => void;
+  dismissError: () => void;
+  reset: () => void;
 }
 
 export const useBuild = create<BuildState>()((set, get) => ({
@@ -73,6 +82,21 @@ export const useBuild = create<BuildState>()((set, get) => ({
   view(version) {
     set({ viewing: version });
   },
+
+  // The person pressed Cancel: back to where they were before the build.
+  cancel() {
+    set({ building: false, stage: null, message: "", error: null });
+  },
+
+  // Close the failed message.
+  dismissError() {
+    set({ stage: null, message: "", error: null });
+  },
+
+  // Start a new app: forget this one's versions.
+  reset() {
+    set({ building: false, stage: null, message: "", error: null, versions: [], viewing: null });
+  },
 }));
 
 // Put a result into the list, replacing the same version if it is already there, newest first.
@@ -98,25 +122,34 @@ export function previewUrl(state: Pick<BuildState, "versions" | "viewing">): str
   return null;
 }
 
-// How far one timeline step is: done, happening now, failed here, or still to come.
-export function stepState(step: Stage, state: Pick<BuildState, "stage" | "error">): "done" | "current" | "failed" | "todo" {
-  if (state.stage === null) {
-    return "todo";
+// Which of STEPS a build stage belongs to. Stages before the first step count as step 0.
+function stepOf(stage: Stage): number {
+  for (let i = 0; i < STEPS.length; i++) {
+    if (STEPS[i].stages.includes(stage)) {
+      return i;
+    }
   }
-  const reached = STAGES.indexOf(state.stage);
-  const index = STAGES.indexOf(step);
-  if (index < reached) {
+  return 0;
+}
+
+// How far one step is: done, happening now, failed here, or still to come.
+export function stepState(step: number, state: Pick<BuildState, "stage" | "error">): "done" | "current" | "failed" | "todo" {
+  if (state.stage === "ready") {
     return "done";
   }
-  if (index > reached) {
+  // Before the first event arrives the build is already on step 0.
+  let reached = 0;
+  if (state.stage !== null) {
+    reached = stepOf(state.stage);
+  }
+  if (step < reached) {
+    return "done";
+  }
+  if (step > reached) {
     return "todo";
   }
-  // This is the stage the build is on.
   if (state.error) {
     return "failed";
-  }
-  if (step === "ready") {
-    return "done";
   }
   return "current";
 }

@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 
 interface SessionState {
   projectId: string | null;
-  setProject: (projectId: string) => void;
+  setProject: (projectId: string | null) => void;
 }
 
 export const useSession = create<SessionState>()(

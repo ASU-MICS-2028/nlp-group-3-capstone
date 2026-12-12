@@ -15,6 +15,7 @@ describe("recording store", () => {
     const heard = store.stopRecording();
     expect(useRecording.getState().recording).toBe(false);
     expect(useRecording.getState().lastRequest).toBe(heard);
+    expect(useRecording.getState().spoken).toBe(true);
   });
 
   it("sends typed text trimmed and clears the box", () => {

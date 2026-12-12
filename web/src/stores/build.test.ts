@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BuildEvent, BuildResult } from "@contracts";
 import exampleResult from "@examples/BuildResult.json";
-import { previewUrl, stepState, useBuild, withVersion } from "./build";
+import { STEPS, previewUrl, stepState, useBuild, withVersion } from "./build";
 
 const initial = useBuild.getState();
 
@@ -22,25 +22,30 @@ describe("build store", () => {
   it("follows a build from queued to ready", () => {
     const store = useBuild.getState();
     store.start();
+    expect(stepState(0, useBuild.getState())).toBe("current");
+
     store.receive(event("queued", "Your app is in the queue"));
-    expect(useBuild.getState().stage).toBe("queued");
-    expect(stepState("queued", useBuild.getState())).toBe("current");
-    expect(stepState("building", useBuild.getState())).toBe("todo");
+    store.receive(event("understanding"));
+    expect(stepState(0, useBuild.getState())).toBe("current");
+    expect(stepState(1, useBuild.getState())).toBe("todo");
 
     store.receive(event("checking"));
-    expect(stepState("queued", useBuild.getState())).toBe("done");
-    expect(stepState("checking", useBuild.getState())).toBe("current");
+    expect(stepState(0, useBuild.getState())).toBe("done");
+    expect(stepState(1, useBuild.getState())).toBe("done");
+    expect(stepState(2, useBuild.getState())).toBe("current");
 
     store.receive(event("ready"));
     store.finish(result(1));
     const state = useBuild.getState();
     expect(state.building).toBe(false);
-    expect(stepState("ready", state)).toBe("done");
+    for (let i = 0; i < STEPS.length; i++) {
+      expect(stepState(i, state)).toBe("done");
+    }
     expect(state.viewing).toBe(1);
     expect(previewUrl(state)).toBe("/p/fade-lab-bookings/v1/");
   });
 
-  it("shows a failed build with its message at the stage it reached", () => {
+  it("shows a failed build with its message at the step it reached", () => {
     const store = useBuild.getState();
     store.start();
     store.receive(event("building"));
@@ -48,14 +53,26 @@ describe("build store", () => {
     const state = useBuild.getState();
     expect(state.building).toBe(false);
     expect(state.error).toBe("The build failed: disk full");
-    expect(stepState("building", state)).toBe("failed");
-    expect(stepState("queued", state)).toBe("done");
-    expect(stepState("ready", state)).toBe("todo");
+    expect(stepState(0, state)).toBe("done");
+    expect(stepState(1, state)).toBe("failed");
+    expect(stepState(3, state)).toBe("todo");
   });
 
   it("ignores late events when no build is running", () => {
     useBuild.getState().receive(event("building"));
     expect(useBuild.getState().stage).toBe(null);
+  });
+
+  it("ignores the events of a cancelled build", () => {
+    const store = useBuild.getState();
+    store.start();
+    store.receive(event("building"));
+    store.cancel();
+    store.receive(event("failed", "cancelled"));
+    const state = useBuild.getState();
+    expect(state.building).toBe(false);
+    expect(state.error).toBe(null);
+    expect(state.stage).toBe(null);
   });
 
   it("switches the preview between versions (rollback)", () => {
@@ -64,6 +81,14 @@ describe("build store", () => {
     expect(useBuild.getState().viewing).toBe(2);
     store.view(1);
     expect(previewUrl(useBuild.getState())).toBe("/p/fade-lab-bookings/v1/");
+  });
+
+  it("forgets every version when a new app starts", () => {
+    const store = useBuild.getState();
+    store.setVersions([result(2), result(1)]);
+    store.reset();
+    expect(useBuild.getState().versions).toEqual([]);
+    expect(previewUrl(useBuild.getState())).toBe(null);
   });
 
   it("keeps versions newest first without duplicates", () => {

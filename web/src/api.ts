@@ -4,7 +4,7 @@ import type { AppSpec, BuildEvent, BuildResult } from "@contracts";
 // FastAPI puts the reason for an error in "detail". Turn any failed response into a readable Error.
 async function errorFrom(response: Response): Promise<Error> {
   // Used when the gateway sent no reason, e.g. it is down and a proxy answered instead.
-  let detail = "We couldn't reach the builder. Check your connection and try again.";
+  let detail = "We couldn’t reach the builder. Check your connection and try again.";
   try {
     const body = await response.json();
     if (typeof body.detail === "string") {
@@ -26,6 +26,11 @@ export async function postBuild(spec: AppSpec): Promise<BuildResult> {
     throw await errorFrom(response);
   }
   return response.json();
+}
+
+// Ask the gateway to stop this session's build. A 409 (nothing running) is fine: it already stopped.
+export async function postCancel(): Promise<void> {
+  await fetch("/api/v2/build/cancel", { method: "POST" });
 }
 
 export async function getVersions(projectId: string): Promise<BuildResult[]> {

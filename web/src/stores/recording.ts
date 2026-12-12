@@ -6,6 +6,7 @@ interface RecordingState {
   recording: boolean;
   text: string;         // the typed fallback
   lastRequest: string;  // what was last sent, shown back to the person
+  spoken: boolean;      // true if the last request was a recording, not typed text
   startRecording: () => void;
   stopRecording: () => string;
   setText: (text: string) => void;
@@ -16,6 +17,7 @@ export const useRecording = create<RecordingState>()((set, get) => ({
   recording: false,
   text: "",
   lastRequest: "",
+  spoken: false,
 
   startRecording() {
     set({ recording: true });
@@ -23,8 +25,8 @@ export const useRecording = create<RecordingState>()((set, get) => ({
 
   // Returns what was "heard". Until speech-to-text lands, that is a fixed placeholder.
   stopRecording() {
-    const heard = "A spoken request";
-    set({ recording: false, lastRequest: heard });
+    const heard = "A voice note";
+    set({ recording: false, lastRequest: heard, spoken: true });
     return heard;
   },
 
@@ -38,7 +40,7 @@ export const useRecording = create<RecordingState>()((set, get) => ({
     if (request === "") {
       return "";
     }
-    set({ text: "", lastRequest: request });
+    set({ text: "", lastRequest: request, spoken: false });
     return request;
   },
 }));
