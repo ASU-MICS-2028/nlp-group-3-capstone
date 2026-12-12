@@ -1,8 +1,9 @@
 // Screen 2: the build is running (or just failed). What was asked, the steps, and a way out.
 import { buildApp, cancelBuild, editRequest } from "../actions";
 import { Header } from "../components/Header";
-import { CheckCircleIcon, CurrentCircleIcon, FailedCircleIcon, PencilIcon, TodoCircleIcon } from "../components/Icons";
-import { STEPS, stepState, useBuild } from "../stores/build";
+import { CheckCircleIcon, PencilIcon } from "../components/Icons";
+import { Steps } from "../components/Steps";
+import { useBuild } from "../stores/build";
 import { useRecording } from "../stores/recording";
 
 function YouSaid() {
@@ -29,64 +30,6 @@ function YouSaid() {
           Edit
         </button>
       ) : null}
-    </section>
-  );
-}
-
-function StepIcon({ state }: { state: string }) {
-  if (state === "done") {
-    return <CheckCircleIcon />;
-  }
-  if (state === "failed") {
-    return <FailedCircleIcon />;
-  }
-  if (state === "current") {
-    return <CurrentCircleIcon />;
-  }
-  return <TodoCircleIcon />;
-}
-
-// Screen readers hear each step's state as words, since the icons are hidden from them.
-const SPOKEN: Record<string, string> = { done: "done", current: "in progress", failed: "failed", todo: "not started" };
-
-function Steps() {
-  const stage = useBuild((s) => s.stage);
-  const error = useBuild((s) => s.error);
-  const message = useBuild((s) => s.message);
-
-  return (
-    <section aria-label="Progress">
-      <ol className="flex flex-col">
-        {STEPS.map((step, index) => {
-          const state = stepState(index, { stage, error });
-          const last = index === STEPS.length - 1;
-          let text = "text-muted";
-          if (state === "current" || state === "failed") {
-            text = "font-bold";
-          }
-          if (state === "done") {
-            text = "";
-          }
-          return (
-            // Steps arrive one after another, and each tick pops in when its step finishes.
-            <li key={step.label} className="flex animate-enter gap-4" style={{ animationDelay: `${120 + index * 80}ms` }}>
-              {/* The icon, with a thin line down to the next step. */}
-              <div className="flex flex-col items-center">
-                <span key={state} className={state === "done" ? "animate-pop" : ""}>
-                  <StepIcon state={state} />
-                </span>
-                {last ? null : <span className="my-1 w-0.5 flex-1 rounded-full bg-line" aria-hidden="true" />}
-              </div>
-              <p className={`pb-6 text-lg ${text}`}>
-                {step.label}
-                {state === "current" ? "…" : ""}
-                <span className="sr-only">, {SPOKEN[state]}</span>
-              </p>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="sr-only" aria-live="polite">{message}</p>
     </section>
   );
 }
