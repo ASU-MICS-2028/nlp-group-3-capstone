@@ -148,3 +148,38 @@ def test_failed_build_reports_the_error(gw, client, monkeypatch):
 def test_old_ui_still_served(client):
     assert client.get("/").status_code == 200
     assert client.get("/api/state").status_code == 200
+
+
+def test_cancel_with_nothing_running(client):
+    assert client.post("/api/v2/build/cancel").status_code == 409
+
+
+def test_cancel_stops_a_running_build(gw, client, monkeypatch):
+    import threading
+    import time
+
+    class SlowEngine:
+        async def build(self, spec, on_event=None):
+            await asyncio.sleep(30)
+
+    monkeypatch.setattr(gw.v2, "make_engine", SlowEngine)
+    listen(gw, client)
+    session = gw.SESSIONS[client.cookies["sid"]]
+
+    answers = []
+
+    def start_build():
+        """Send the build request from another thread, since it waits until the build ends."""
+        answers.append(client.post("/api/v2/build", json=spec()))
+
+    worker = threading.Thread(target=start_build)
+    worker.start()
+    end = time.time() + 5
+    while session.busy is None and time.time() < end:
+        time.sleep(0.02)
+    assert session.busy is not None
+
+    assert client.post("/api/v2/build/cancel").status_code == 200
+    worker.join(5)
+    assert answers[0].status_code == 409
+    assert session.busy is None

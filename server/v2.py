@@ -1,6 +1,7 @@
 """Workspace v2 endpoints (WP1): build an app from an AppSpec, list its versions, serve its previews.
 
     POST /api/v2/build                          build from a confirmed AppSpec, return the BuildResult
+    POST /api/v2/build/cancel                   stop this session's running build
     GET  /api/v2/projects/{project_id}/versions  every built version, newest first
     GET  /p/{project_id}/v{n}/{path}             the files of one version, shown in the preview iframe
 
@@ -26,6 +27,9 @@ from shared.contracts import AppSpec, BuildEvent, BuildResult
 from shared.mocks import build_engine
 
 router = APIRouter()
+
+# The running build of each session, by session id, so Cancel can stop it.
+RUNNING: dict[str, asyncio.Task] = {}
 
 PROJECT_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 RESULT_NAME_RE = re.compile(r"v([0-9]+)\.json")
@@ -120,11 +124,27 @@ async def build(spec: AppSpec, request: Request) -> dict:
 
     # The build runs as its own task, and shield() keeps it going if the browser drops this request.
     task = asyncio.create_task(run_build(s, spec))
+    RUNNING[request.state.sid] = task
     try:
         result = await asyncio.shield(task)
+    except asyncio.CancelledError:
+        if task.cancelled():
+            # The person pressed Cancel.
+            raise HTTPException(409, "The build was cancelled")
+        raise  # the browser dropped this request; the build itself carries on
     except Exception:
         raise HTTPException(500, s.error)
     return result.model_dump(mode="json")
+
+
+@router.post("/api/v2/build/cancel")
+async def cancel_build(request: Request) -> dict:
+    """Stop this session's running build. 409 if nothing is running."""
+    task = RUNNING.get(request.state.sid)
+    if task is None or task.done():
+        raise HTTPException(409, "No build is running")
+    task.cancel()
+    return {"cancelled": True}
 
 
 def version_number(path: Path) -> int:
