@@ -1,0 +1,282 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "description": "A rectangle as fractions (0 to 1) of the page or image it sits on, so it survives resizing.",
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "screen": {
+          "description": "Which screen it shows, in the user's words, e.g. 'booking page'",
+          "title": "Screen",
+          "type": "string"
+        },
+        "url": {
+          "description": "Where the gateway serves it, e.g. /api/uploads/sketch.jpg",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "filename",
+        "url",
+        "screen"
+      ],
+      "title": "ImageRef",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "One part of an uploaded screen, e.g. the header or the form.",
+      "properties": {
+        "box": {
+          "$ref": "#/$defs/Box"
+        },
+        "components": {
+          "default": [],
+          "description": "e.g. ['text input: name', 'button: Book']",
+          "items": {
+            "type": "string"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "header",
+            "nav",
+            "hero",
+            "form",
+            "list",
+            "table",
+            "card",
+            "detail",
+            "chart",
+            "text",
+            "image",
+            "footer",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "box",
+        "description"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
+    "Screen": {
+      "additionalProperties": false,
+      "properties": {
+        "image_id": {
+          "title": "Image Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "regions": {
+          "items": {
+            "$ref": "#/$defs/Region"
+          },
+          "title": "Regions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "image_id",
+        "name",
+        "regions"
+      ],
+      "title": "Screen",
+      "type": "object"
+    },
+    "StyleTokens": {
+      "additionalProperties": false,
+      "description": "Design tokens a generated app is styled with. Colours are named by job, not hue.",
+      "properties": {
+        "colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Hex colour per role, e.g. {'accent': '#0a6cff'}",
+          "propertyNames": {
+            "enum": [
+              "text",
+              "text_muted",
+              "bg",
+              "surface",
+              "line",
+              "accent",
+              "danger"
+            ]
+          },
+          "title": "Colors",
+          "type": "object"
+        },
+        "density": {
+          "default": "comfortable",
+          "enum": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "title": "Density",
+          "type": "string"
+        },
+        "font_body": {
+          "description": "Font family for body text",
+          "title": "Font Body",
+          "type": "string"
+        },
+        "font_display": {
+          "description": "Font family for headings",
+          "title": "Font Display",
+          "type": "string"
+        },
+        "radius_px": {
+          "default": [
+            8,
+            12,
+            20
+          ],
+          "description": "About three corner radii, or [0] for square",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Radius Px",
+          "type": "array"
+        }
+      },
+      "required": [
+        "colors",
+        "font_display",
+        "font_body"
+      ],
+      "title": "StyleTokens",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "WP3 output: what to copy from the uploaded images. Merged into AppSpec.design.",
+  "properties": {
+    "copy_parts": {
+      "description": "What the user wants copied from the images",
+      "items": {
+        "enum": [
+          "everything",
+          "layout",
+          "colors",
+          "typography",
+          "content"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Copy Parts",
+      "type": "array"
+    },
+    "images": {
+      "items": {
+        "$ref": "#/$defs/ImageRef"
+      },
+      "minItems": 1,
+      "title": "Images",
+      "type": "array"
+    },
+    "notes": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "screens": {
+      "items": {
+        "$ref": "#/$defs/Screen"
+      },
+      "title": "Screens",
+      "type": "array"
+    },
+    "tokens": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StyleTokens"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Colours and fonts read from the images"
+    }
+  },
+  "required": [
+    "images",
+    "copy_parts",
+    "screens"
+  ],
+  "title": "DesignSpec",
+  "type": "object"
+}

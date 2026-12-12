@@ -1,0 +1,628 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "description": "A rectangle as fractions (0 to 1) of the page or image it sits on, so it survives resizing.",
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "DesignSpec": {
+      "additionalProperties": false,
+      "description": "WP3 output: what to copy from the uploaded images. Merged into AppSpec.design.",
+      "properties": {
+        "copy_parts": {
+          "description": "What the user wants copied from the images",
+          "items": {
+            "enum": [
+              "everything",
+              "layout",
+              "colors",
+              "typography",
+              "content"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Copy Parts",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/ImageRef"
+          },
+          "minItems": 1,
+          "title": "Images",
+          "type": "array"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Notes",
+          "type": "array"
+        },
+        "screens": {
+          "items": {
+            "$ref": "#/$defs/Screen"
+          },
+          "title": "Screens",
+          "type": "array"
+        },
+        "tokens": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StyleTokens"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colours and fonts read from the images"
+        }
+      },
+      "required": [
+        "images",
+        "copy_parts",
+        "screens"
+      ],
+      "title": "DesignSpec",
+      "type": "object"
+    },
+    "Entity": {
+      "properties": {
+        "belongs_to": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Belongs To",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "fields"
+      ],
+      "title": "Entity",
+      "type": "object"
+    },
+    "Field": {
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "read_only": {
+          "default": false,
+          "title": "Read Only",
+          "type": "boolean"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "str",
+            "int",
+            "float",
+            "bool",
+            "date",
+            "datetime",
+            "email"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "unique": {
+          "default": false,
+          "title": "Unique",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "Field",
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "screen": {
+          "description": "Which screen it shows, in the user's words, e.g. 'booking page'",
+          "title": "Screen",
+          "type": "string"
+        },
+        "url": {
+          "description": "Where the gateway serves it, e.g. /api/uploads/sketch.jpg",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "filename",
+        "url",
+        "screen"
+      ],
+      "title": "ImageRef",
+      "type": "object"
+    },
+    "Page": {
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "description": "Who uses this page, one of AppSpec.users",
+          "title": "Audience",
+          "type": "string"
+        },
+        "id": {
+          "description": "Used in URLs and element IDs, e.g. 'book'",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "minItems": 1,
+          "title": "Sections",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "purpose",
+        "audience",
+        "sections"
+      ],
+      "title": "Page",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "One part of an uploaded screen, e.g. the header or the form.",
+      "properties": {
+        "box": {
+          "$ref": "#/$defs/Box"
+        },
+        "components": {
+          "default": [],
+          "description": "e.g. ['text input: name', 'button: Book']",
+          "items": {
+            "type": "string"
+          },
+          "title": "Components",
+          "type": "array"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "header",
+            "nav",
+            "hero",
+            "form",
+            "list",
+            "table",
+            "card",
+            "detail",
+            "chart",
+            "text",
+            "image",
+            "footer",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "box",
+        "description"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
+    "Screen": {
+      "additionalProperties": false,
+      "properties": {
+        "image_id": {
+          "title": "Image Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "regions": {
+          "items": {
+            "$ref": "#/$defs/Region"
+          },
+          "title": "Regions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "image_id",
+        "name",
+        "regions"
+      ],
+      "title": "Screen",
+      "type": "object"
+    },
+    "Section": {
+      "additionalProperties": false,
+      "description": "One part of a page. The build engine turns each into components with element IDs.",
+      "properties": {
+        "actions": {
+          "default": [],
+          "description": "What the user can do here, e.g. 'book a time'",
+          "items": {
+            "type": "string"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "entity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Entity it shows or edits, e.g. 'Booking'",
+          "title": "Entity"
+        },
+        "fields": {
+          "default": [],
+          "description": "Field names of that entity shown here",
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "header",
+            "nav",
+            "hero",
+            "form",
+            "list",
+            "table",
+            "detail",
+            "chart",
+            "text",
+            "footer",
+            "custom"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "StyleTokens": {
+      "additionalProperties": false,
+      "description": "Design tokens a generated app is styled with. Colours are named by job, not hue.",
+      "properties": {
+        "colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Hex colour per role, e.g. {'accent': '#0a6cff'}",
+          "propertyNames": {
+            "enum": [
+              "text",
+              "text_muted",
+              "bg",
+              "surface",
+              "line",
+              "accent",
+              "danger"
+            ]
+          },
+          "title": "Colors",
+          "type": "object"
+        },
+        "density": {
+          "default": "comfortable",
+          "enum": [
+            "compact",
+            "comfortable",
+            "spacious"
+          ],
+          "title": "Density",
+          "type": "string"
+        },
+        "font_body": {
+          "description": "Font family for body text",
+          "title": "Font Body",
+          "type": "string"
+        },
+        "font_display": {
+          "description": "Font family for headings",
+          "title": "Font Display",
+          "type": "string"
+        },
+        "radius_px": {
+          "default": [
+            8,
+            12,
+            20
+          ],
+          "description": "About three corner radii, or [0] for square",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Radius Px",
+          "type": "array"
+        }
+      },
+      "required": [
+        "colors",
+        "font_display",
+        "font_body"
+      ],
+      "title": "StyleTokens",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The confirmed description of the app. Built from voice (WP2) and images (WP3), read by WP4.\n\nThe backend part (entities, rules) reuses core.spec models, so the existing architect can turn\nit into an API Spec.",
+  "properties": {
+    "app_type": {
+      "enum": [
+        "booking",
+        "inventory",
+        "orders",
+        "signup",
+        "custom"
+      ],
+      "title": "App Type",
+      "type": "string"
+    },
+    "confirmed": {
+      "default": false,
+      "title": "Confirmed",
+      "type": "boolean"
+    },
+    "confirmed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirmed At"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "design": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DesignSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "entities": {
+      "description": "Data to store; same shape as core.spec.Entity",
+      "items": {
+        "$ref": "#/$defs/Entity"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "language": {
+      "default": "en",
+      "description": "Language the user spoke, BCP-47",
+      "title": "Language",
+      "type": "string"
+    },
+    "open_questions": {
+      "default": [],
+      "description": "Still to ask; must be empty before confirming",
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Questions",
+      "type": "array"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/Page"
+      },
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "project_name": {
+      "title": "Project Name",
+      "type": "string"
+    },
+    "purpose": {
+      "description": "One or two sentences in the user's terms",
+      "title": "Purpose",
+      "type": "string"
+    },
+    "readback": {
+      "description": "Short summary read aloud for confirmation",
+      "title": "Readback",
+      "type": "string"
+    },
+    "rules": {
+      "default": [],
+      "description": "Business rules, e.g. 'no double booking'",
+      "items": {
+        "type": "string"
+      },
+      "title": "Rules",
+      "type": "array"
+    },
+    "source": {
+      "enum": [
+        "voice",
+        "text",
+        "image",
+        "mixed"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "style": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StyleTokens"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None = the team design system's defaults"
+    },
+    "users": {
+      "description": "e.g. ['customers', 'barber']",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Users",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project_name",
+    "purpose",
+    "app_type",
+    "source",
+    "users",
+    "pages",
+    "entities",
+    "readback"
+  ],
+  "title": "AppSpec",
+  "type": "object"
+}

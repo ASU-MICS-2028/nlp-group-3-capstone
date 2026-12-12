@@ -1,0 +1,47 @@
+{
+  "additionalProperties": false,
+  "description": "What speech-to-text returns for one recording.",
+  "properties": {
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    },
+    "duration_s": {
+      "minimum": 0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "language": {
+      "default": "en",
+      "description": "BCP-47 tag, e.g. en, tw (Twi), ee (Ewe)",
+      "title": "Language",
+      "type": "string"
+    },
+    "provider": {
+      "description": "Which speech-to-text produced it, e.g. 'mock'",
+      "title": "Provider",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text",
+    "duration_s",
+    "provider"
+  ],
+  "title": "Transcript",
+  "type": "object"
+}

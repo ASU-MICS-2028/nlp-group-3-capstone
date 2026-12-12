@@ -1,0 +1,245 @@
+{
+  "$defs": {
+    "CheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "details": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Details",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "summary"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "Checks": {
+      "additionalProperties": false,
+      "properties": {
+        "build": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "design": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "Design rules: contrast, banned fonts, gradients, tap targets"
+        },
+        "match": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "Similarity to uploaded images (WP3); skipped without images"
+        },
+        "safety": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "Publishing safety scan (WP5)"
+        },
+        "tests": {
+          "$ref": "#/$defs/CheckResult"
+        },
+        "visual": {
+          "$ref": "#/$defs/CheckResult",
+          "description": "Pages render with no console errors"
+        }
+      },
+      "required": [
+        "build",
+        "tests",
+        "visual",
+        "design",
+        "match",
+        "safety"
+      ],
+      "title": "Checks",
+      "type": "object"
+    },
+    "Failure": {
+      "description": "One failing test, reported by the Tester to the Coder. A failure report is a list of these.",
+      "properties": {
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "expected": {
+          "title": "Expected",
+          "type": "string"
+        },
+        "got": {
+          "title": "Got",
+          "type": "string"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "test": {
+          "title": "Test",
+          "type": "string"
+        }
+      },
+      "required": [
+        "endpoint",
+        "test",
+        "expected",
+        "got"
+      ],
+      "title": "Failure",
+      "type": "object"
+    },
+    "Screenshot": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "page": {
+          "title": "Page",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "page",
+        "url",
+        "width",
+        "height"
+      ],
+      "title": "Screenshot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What a build or change round produced. Replaces core.state.BuildResult once WP4 lands.",
+  "properties": {
+    "api_docs_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Api Docs Url"
+    },
+    "checks": {
+      "$ref": "#/$defs/Checks"
+    },
+    "contract_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "element_ids": {
+      "default": [],
+      "description": "Every data-mesora-id in this version",
+      "items": {
+        "type": "string"
+      },
+      "title": "Element Ids",
+      "type": "array"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "known_failures": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Failure"
+      },
+      "title": "Known Failures",
+      "type": "array"
+    },
+    "preview_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Built from the gateway's base URL, never localhost",
+      "title": "Preview Url"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "screenshots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Screenshot"
+      },
+      "title": "Screenshots",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "ready",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "summary": {
+      "description": "One sentence for read-back, e.g. 'Your booking app is ready.'",
+      "maxLength": 240,
+      "title": "Summary",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "project_id",
+    "version",
+    "status",
+    "checks",
+    "summary"
+  ],
+  "title": "BuildResult",
+  "type": "object"
+}

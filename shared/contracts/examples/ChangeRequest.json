@@ -1,0 +1,29 @@
+{
+  "contract_version": "1",
+  "project_id": "fade-lab-bookings",
+  "base_version": 1,
+  "round": 1,
+  "items": [
+    {
+      "id": "change-1",
+      "kind": "circle",
+      "page": "book",
+      "element_ids": ["book.submit-button.1"],
+      "box": {"x": 0.3, "y": 0.72, "width": 0.4, "height": 0.08},
+      "screenshot_url": "/api/previews/fade-lab-bookings/v1/crops/change-1.png",
+      "instruction": "Make this bigger and green.",
+      "audio_url": "/api/uploads/change-1.webm"
+    },
+    {
+      "id": "change-2",
+      "kind": "pin",
+      "page": "book",
+      "element_ids": ["book.header.1"],
+      "box": null,
+      "screenshot_url": null,
+      "instruction": "Add opening hours here.",
+      "audio_url": null
+    }
+  ],
+  "general_instruction": null
+}
