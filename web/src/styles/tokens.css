@@ -1,0 +1,53 @@
+/* Design tokens for the Mesora workspace: orange, white and black, from the Mesora brand.
+   The only place colours, fonts, sizes, spacing and radii are set.
+   Contrast (WCAG 2.2, calculated):
+     ink on white 18.9:1, ink on page 17.6:1, ink on brand-soft 17.1:1
+     muted on white 7.7:1, muted on page 7.2:1, muted on brand-soft 7.0:1
+     brand-ink on white 5.2:1, brand-ink on brand-soft 4.7:1 (orange text and links)
+     white on brand 3.15:1: icons only, or large text (19px bold and up), which needs 3:1
+     brand on white 3.15:1 (progress marks, focus ring; UI parts need 3:1)
+     field on white 3.4:1 (edges of inputs)
+     danger on danger-soft 5.9:1, success on white 5.0:1 */
+:root {
+  /* Colour, named by job */
+  --page: #f7f7f8;
+  --surface: #ffffff;
+  --ink: #111111;
+  --muted: #52525b;
+  --line: #ececee;          /* decoration only, never the edge of a control */
+  --field: #8a8a93;         /* edges of inputs and quiet controls */
+  --fill: #f4f4f5;          /* inside of inputs, quiet buttons */
+  --brand: #f26522;         /* the main action on each screen */
+  --brand-hover: #e2550f;
+  --brand-ink: #c2410c;     /* orange text */
+  --brand-soft: #fef1ea;    /* highlight cards, the mic's halo */
+  --brand-softer: #fde3d4;
+  --on-brand: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdf0ef;
+  --success: #15803d;
+
+  /* Type: Figtree, a friendly geometric sans close to the brand's look, that stays clear at
+     both the big headline and small captions. One family, two weights (500 and 700). */
+  --font-body: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --text-sm: 0.9375rem;   /* 15px captions */
+  --text-base: 1.0625rem; /* 17px body */
+  --text-lg: 1.1875rem;   /* 19px: bold button labels count as large text */
+  --text-xl: 1.5rem;      /* 24px */
+  --text-2xl: 2.25rem;    /* 36px headline on phones */
+  --text-3xl: 2.75rem;    /* 44px headline on desktops */
+
+  /* Spacing: the 4px scale (4, 8, 12, 16, 24, 32, 48, 64) */
+  --space-unit: 4px;
+
+  /* Shape */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Elevation: one soft shadow for raised cards */
+  --shadow: 0 1px 2px rgb(17 17 17 / 0.05), 0 6px 20px rgb(17 17 17 / 0.05);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}

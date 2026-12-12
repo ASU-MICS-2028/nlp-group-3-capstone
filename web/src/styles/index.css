@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree/wght.css";
+@import "./tokens.css";
+
+/* Remove Tailwind's built-in palette, fonts, sizes, radii and shadows, so components can only use the tokens. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* Motion: rings that pulse out of the mic while it listens, things arriving on screen,
+     and a tick popping in. All transform and opacity only; reduced motion turns them off. */
+  --animate-ripple: ripple 1.8s var(--ease) infinite;
+  --animate-enter: enter 320ms var(--ease) both;
+  --animate-pop: pop 260ms var(--ease) both;
+
+  @keyframes ripple {
+    from { transform: scale(1); opacity: 0.45; }
+    to { transform: scale(1.75); opacity: 0; }
+  }
+  @keyframes enter {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+}
+
+/* Tailwind utilities read the tokens: bg-surface, text-muted, rounded-md, p-4 and so on. */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-fill: var(--fill);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-softer: var(--brand-softer);
+  --color-on-brand: var(--on-brand);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --font-body: var(--font-body);
+  --text-sm: var(--text-sm);
+  --text-sm--line-height: 1.45;
+  --text-base: var(--text-base);
+  --text-base--line-height: 1.5;
+  --text-lg: var(--text-lg);
+  --text-lg--line-height: 1.3;
+  --text-xl: var(--text-xl);
+  --text-xl--line-height: 1.2;
+  --text-2xl: var(--text-2xl);
+  --text-2xl--line-height: 1.1;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl: var(--text-3xl);
+  --text-3xl--line-height: 1.05;
+  --text-3xl--letter-spacing: -0.025em;
+  --spacing: var(--space-unit);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-full: 9999px;
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+  h1, h2 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--brand-softer);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--brand);
+    outline-offset: 2px;
+  }
+  button, select, a, summary {
+    cursor: pointer;
+  }
+  button:disabled, select:disabled {
+    cursor: not-allowed;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* Every animation jumps to its end once: ripples end invisible, arrivals end in place. */
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
