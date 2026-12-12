@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { notReadyReason, toChangeRequest, useAnnotations } from "./annotations";
+import { describeMark, notReadyReason, toChangeRequest, useAnnotations } from "./annotations";
 
 const initial = useAnnotations.getState();
 const submitBox = { x: 0.3, y: 0.7, width: 0.4, height: 0.08 };
@@ -77,5 +77,13 @@ describe("toChangeRequest", () => {
     expect(request.items).toEqual([]);
     expect(request.general_instruction).toBe("add opening hours");
     expect(request.round).toBe(2);
+  });
+});
+
+describe("describeMark", () => {
+  it("names the element in plain words", () => {
+    expect(describeMark({ kind: "circle", elementIds: ["book.submit-button.1"] })).toBe("Circle on the submit button");
+    expect(describeMark({ kind: "pin", elementIds: ["book.header.1", "book.shop-name.1"] })).toBe("Comment on the header and 1 more");
+    expect(describeMark({ kind: "box", elementIds: [] })).toBe("Box on the page");
   });
 });

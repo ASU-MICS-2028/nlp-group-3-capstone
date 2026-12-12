@@ -1,5 +1,5 @@
 // Talking to the gateway: plain fetch calls and the SSE event stream.
-import type { AppSpec, BuildEvent, BuildResult } from "@contracts";
+import type { AppSpec, BuildEvent, BuildResult, ChangeRequest } from "@contracts";
 
 // FastAPI puts the reason for an error in "detail". Turn any failed response into a readable Error.
 async function errorFrom(response: Response): Promise<Error> {
@@ -21,6 +21,18 @@ export async function postBuild(spec: AppSpec): Promise<BuildResult> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(spec),
+  });
+  if (!response.ok) {
+    throw await errorFrom(response);
+  }
+  return response.json();
+}
+
+export async function postChanges(change: ChangeRequest): Promise<BuildResult> {
+  const response = await fetch("/api/v2/changes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(change),
   });
   if (!response.ok) {
     throw await errorFrom(response);

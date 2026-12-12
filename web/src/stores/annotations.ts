@@ -93,6 +93,24 @@ export const useAnnotations = create<AnnotationsState>()((set, get) => ({
   },
 }));
 
+const KIND_WORDS: Record<Tool, string> = { box: "Box", circle: "Circle", pin: "Comment" };
+
+// A mark in plain words for the list: "Circle on the submit button", "Comment on the header and 1 more".
+export function describeMark(mark: Pick<Mark, "kind" | "elementIds">): string {
+  const kind = KIND_WORDS[mark.kind];
+  if (mark.elementIds.length === 0) {
+    return `${kind} on the page`;
+  }
+  // "book.submit-button.1" -> "submit button"
+  const parts = mark.elementIds[0].split(".");
+  const name = parts[1].split("-").join(" ");
+  const others = mark.elementIds.length - 1;
+  if (others === 0) {
+    return `${kind} on the ${name}`;
+  }
+  return `${kind} on the ${name} and ${others} more`;
+}
+
 // Why "Apply changes" can't be pressed yet, or null when it can.
 export function notReadyReason(state: Pick<AnnotationsState, "marks" | "general">): string | null {
   if (state.marks.length === 0 && state.general.trim() === "") {
