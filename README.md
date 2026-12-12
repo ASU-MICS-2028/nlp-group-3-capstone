@@ -368,6 +368,8 @@ python run.py "I run a small clinic..."     # full pipeline from a prompt, you a
 python run.py --golden clinic --serve       # keep the API running at the end (Ctrl+C stops it)
 ```
 
+The v2 workspace (WP1) lives in `web/`. See [web/README.md](web/README.md). In short: run `python -m server`, then `cd web && npm install && npm run dev` and open http://localhost:5173. After `npm run build` the gateway also serves it at http://localhost:8000/studio.
+
 `--golden` answers the Requirements agent with the golden user turns, in order, and approves the summary and the spec. It ends with a summary per agent (steps, tokens, cost, seconds) and the generated spec compared with the golden one. Everything is saved in `workspace/<name>-<time>/`: `app/`, `tests/`, `steps.jsonl`, `state.json` and `summary.json`. Exit code 0 only when the checks and all tests pass.
 
 ### Test
@@ -375,6 +377,7 @@ python run.py --golden clinic --serve       # keep the API running at the end (C
 ```bash
 pytest                                      # offline: no API calls, agents use recorded replies
 pytest -m live                              # real API calls (costs money)
+cd web && npm test                          # v2 workspace stores (Vitest)
 python -m eval.benchmark --out results/run.csv
 python -m eval.spec_compare workspace/<run>/state.json golden/clinic/spec.json --csv results/specs.csv
 ```
