@@ -151,7 +151,7 @@ export function CompleteScreen() {
         <MoreMenu />
       </Header>
       <main className="flex flex-1 flex-col gap-4 px-4 pb-8 sm:px-8 lg:grid lg:min-h-0 lg:grid-cols-[1fr_24rem] lg:gap-8">
-        <div className="lg:min-h-0">
+        <div className="animate-enter lg:min-h-0">
           <Preview />
         </div>
         <aside className="flex flex-col gap-4">

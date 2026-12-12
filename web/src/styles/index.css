@@ -9,6 +9,25 @@
   --text-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+
+  /* Motion: rings that pulse out of the mic while it listens, things arriving on screen,
+     and a tick popping in. All transform and opacity only; reduced motion turns them off. */
+  --animate-ripple: ripple 1.8s var(--ease) infinite;
+  --animate-enter: enter 320ms var(--ease) both;
+  --animate-pop: pop 260ms var(--ease) both;
+
+  @keyframes ripple {
+    from { transform: scale(1); opacity: 0.45; }
+    to { transform: scale(1.75); opacity: 0; }
+  }
+  @keyframes enter {
+    from { transform: translateY(12px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
 }
 
 /* Tailwind utilities read the tokens: bg-surface, text-muted, rounded-md, p-4 and so on. */
@@ -89,9 +108,11 @@
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
+    /* Every animation jumps to its end once: ripples end invisible, arrivals end in place. */
     *, *::before, *::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 }

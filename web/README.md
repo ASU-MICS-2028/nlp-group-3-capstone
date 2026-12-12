@@ -71,4 +71,6 @@ Parts of the mockup that wait for other work: upload a screenshot (WP3), the fol
 | `--danger` #b42318 on `--danger-soft` #fdf0ef | 5.9:1 | 4.5 |
 | `--success` #15803d on `--surface` (shield) | 5.0:1 | 3 |
 
+**Talking to the mic:** the first press asks for the microphone (only to show the sound level; nothing is recorded or sent until the voice slice). While it listens, two rings pulse out of the button, the halo swells with your voice, seven level bars and a timer run under it, the words switch to "Listening…" with a hint on what to say, and Cancel replaces the typing box. The second press shows "Got it" for 0.6 s, then the building screen slides in: "You said" first, then the steps one after another, and each step's tick pops in when it finishes. A blocked or missing microphone gets a plain message above the typing box. Reduced motion turns off the pulse, the swell and the slide-ins; the level bars stay, since they show the mic hears you.
+
 White on the brand orange is 3.15:1, so orange is never behind small text: only icons, or labels at 19 px bold or larger. Every control is at least 44 px on a phone and has hover, pressed, focus and disabled states. The page has no horizontal scroll at 390 px. The progress ring turns only while a step is running, and stops when reduced motion is on.

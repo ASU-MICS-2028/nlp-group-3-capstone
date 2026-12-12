@@ -16,7 +16,7 @@ function YouSaid() {
   }
 
   return (
-    <section className="flex items-start gap-3 rounded-md bg-brand-soft p-5">
+    <section className="flex animate-enter items-start gap-3 rounded-md bg-brand-soft p-5">
       <span className="shrink-0"><CheckCircleIcon /></span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="font-bold">You said:</h2>
@@ -68,10 +68,13 @@ function Steps() {
             text = "";
           }
           return (
-            <li key={step.label} className="flex gap-4">
+            // Steps arrive one after another, and each tick pops in when its step finishes.
+            <li key={step.label} className="flex animate-enter gap-4" style={{ animationDelay: `${120 + index * 80}ms` }}>
               {/* The icon, with a thin line down to the next step. */}
               <div className="flex flex-col items-center">
-                <StepIcon state={state} />
+                <span key={state} className={state === "done" ? "animate-pop" : ""}>
+                  <StepIcon state={state} />
+                </span>
                 {last ? null : <span className="my-1 w-0.5 flex-1 rounded-full bg-line" aria-hidden="true" />}
               </div>
               <p className={`pb-6 text-lg ${text}`}>
@@ -98,7 +101,7 @@ function FailedCard() {
   }
 
   return (
-    <div role="alert" className="flex flex-col gap-4 rounded-md bg-danger-soft p-5">
+    <div role="alert" className="flex animate-enter flex-col gap-4 rounded-md bg-danger-soft p-5">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-bold text-danger">The build stopped</h2>
         <p>{error}</p>
@@ -162,7 +165,7 @@ export function BuildingScreen() {
           <Steps />
           {error ? <FailedCard /> : null}
         </div>
-        <div className="flex items-center justify-center">
+        <div className="flex animate-enter items-center justify-center [animation-delay:200ms]">
           <BuildIllustration />
         </div>
       </main>
