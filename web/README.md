@@ -38,27 +38,37 @@ For now every request builds the example `AppSpec` (`shared/contracts/examples/A
 
 ## Design
 
-Followed: `docs/design/unvibe.md`. All values are in `src/styles/tokens.css`, and Tailwind reads them through `@theme` in `src/styles/index.css`. Tailwind's own colours, fonts and radii are switched off, so components can only use tokens. The team design system replaces `tokens.css` and nothing else.
+Built from the team mockup "Mesora Blocks: From Voice to App" (three phone screens: empty, building, complete), adapted to desktop. It follows `docs/design/unvibe.md` where the mockup doesn't decide. All values are in `src/styles/tokens.css`, and Tailwind reads them through `@theme` in `src/styles/index.css`. Tailwind's own colours, fonts, radii and shadows are switched off, so components can only use tokens.
+
+| Screen | Shown when | What's on it |
+| --- | --- | --- |
+| Empty (`screens/EmptyScreen.tsx`) | Nothing built yet, or after "Start a new app" | The mic (press to talk, press again to build), "Or type your idea…" |
+| Building (`screens/BuildingScreen.tsx`) | A build is running or just failed | "You said" with Edit, four steps driven by `BuildEvent`, Cancel, and the failed message with Try again |
+| Complete (`screens/CompleteScreen.tsx`) | A version exists | The live app, the version pill (rollback), the ⋮ menu, Copy link, View earlier versions |
+
+Parts of the mockup that wait for other work: upload a screenshot (WP3), the follow-up question card and "Tap to speak" (WP2), Mark what to change and Apply changes (WP1 slice 2), and the account avatar (sign-in, WP5).
 
 **Quality line:** someone who has never seen code can say what they want, watch it get built and use the result, one-handed on a phone.
 
-**Font:** Atkinson Hyperlegible Next, self-hosted. It was drawn for readers with low vision, which suits people who have never used a developer tool. One family, two weights.
+**Logo:** the Mesora mark from the production workspace (`eugene-sew/mesorablocks`, `ui/static/icon.svg`), kept exactly as drawn, gradient included. It is the only gradient in the workspace: the brand mark outranks the unvibe rule.
+
+**Font:** Figtree (variable, self-hosted). It's a friendly geometric sans close to the mockup's look, and it stays clear from the 44 px headline down to 15 px captions. Weights 500 and 700 only.
 
 **Colour tokens and contrast (WCAG 2.2, calculated):**
 
 | Pair | Ratio | Needs |
 | --- | --- | --- |
-| `--text` #11161d on `--bg` #f3f5f7 | 16.6:1 | 4.5 |
-| `--text` on `--surface` #ffffff | 18.2:1 | 4.5 |
-| `--text-muted` #4a5361 on `--bg` | 7.1:1 | 4.5 |
-| `--text-muted` on `--surface` | 7.8:1 | 4.5 |
-| `--on-accent` #ffffff on `--accent` #0e6170 | 7.1:1 | 3 (icon) |
-| `--on-accent` on `--danger` #b42318 (record button while listening) | 6.6:1 | 3 (icon) |
-| `--accent` on `--surface` (focus ring) | 7.1:1 | 3 |
-| `--danger` on `--danger-soft` #fdf0ef (failed message) | 5.9:1 | 4.5 |
-| `--text` on `--danger-soft` | 16.3:1 | 4.5 |
-| `--success` #1d6b3a on `--surface` (done ticks) | 6.5:1 | 3 |
-| `--field` #6b7480 on `--surface` (input edges) | 4.7:1 | 3 |
-| `--field` on `--bg` | 4.3:1 | 3 |
+| `--ink` #111111 on `--surface` #ffffff | 18.9:1 | 4.5 |
+| `--ink` on `--page` #f7f7f8 | 17.6:1 | 4.5 |
+| `--ink` on `--brand-soft` #fef1ea ("You said" card) | 17.1:1 | 4.5 |
+| `--muted` #52525b on `--surface` / `--page` / `--brand-soft` | 7.7 / 7.2 / 7.0:1 | 4.5 |
+| `--brand-ink` #c2410c on `--surface` (orange text) | 5.2:1 | 4.5 |
+| `--brand-ink` on `--brand-soft` ("Edit", "Showing") | 4.7:1 | 4.5 |
+| `--on-brand` #ffffff on `--brand` #f26522: mic and arrow icons | 3.15:1 | 3 (graphics) |
+| `--on-brand` on `--brand`: "Try again" label, 19 px bold | 3.15:1 | 3 (large text) |
+| `--brand` on `--surface` (progress marks, focus ring) | 3.15:1 | 3 |
+| `--field` #8a8a93 on `--surface` (input and pill edges) | 3.4:1 | 3 |
+| `--danger` #b42318 on `--danger-soft` #fdf0ef | 5.9:1 | 4.5 |
+| `--success` #15803d on `--surface` (shield) | 5.0:1 | 3 |
 
-The accent marks only the record button. Every control is at least 44 px tall on a phone, has hover, pressed, focus and disabled states, and the page has no horizontal scroll at 390 px.
+White on the brand orange is 3.15:1, so orange is never behind small text: only icons, or labels at 19 px bold or larger. Every control is at least 44 px on a phone and has hover, pressed, focus and disabled states. The page has no horizontal scroll at 390 px. The progress ring turns only while a step is running, and stops when reduced motion is on.
