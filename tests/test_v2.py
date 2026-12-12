@@ -183,3 +183,69 @@ def test_cancel_stops_a_running_build(gw, client, monkeypatch):
     worker.join(5)
     assert answers[0].status_code == 409
     assert session.busy is None
+
+
+def change_request(base_version: int = 1) -> dict:
+    """The example ChangeRequest, pointed at a version of the example project."""
+    example = Path(__file__).resolve().parent.parent / "shared" / "contracts" / "examples" / "ChangeRequest.json"
+    data = json.loads(example.read_text())
+    data["base_version"] = base_version
+    return data
+
+
+def test_changes_make_the_next_version(gw, client):
+    client.post("/api/v2/build", json=spec())
+    queue = listen(gw, client)
+    r = client.post("/api/v2/changes", json=change_request())
+    assert r.status_code == 200, r.text
+    result = r.json()
+    assert result["version"] == 2
+    assert result["preview_url"] == f"/p/{PROJECT}/v2/"
+
+    # The mock adds a visible notice listing the instructions.
+    page = client.get(f"/p/{PROJECT}/v2/").text
+    assert "Make this bigger and green." in page
+
+    versions = client.get(f"/api/v2/projects/{PROJECT}/versions").json()
+    numbers = [v["version"] for v in versions]
+    assert numbers == [2, 1]
+
+    stages = []
+    while not queue.empty():
+        stages.append(queue.get_nowait()["data"]["stage"])
+    assert stages[-1] == "ready"
+
+
+def test_changes_reject_bad_requests(client):
+    client.post("/api/v2/build", json=spec())
+    empty = change_request()
+    empty["items"] = []           # no items and no general instruction
+    assert client.post("/api/v2/changes", json=empty).status_code == 422
+    unplaced = change_request()
+    unplaced["items"][0]["element_ids"] = []
+    unplaced["items"][0]["box"] = None   # an item needs element ids or a box
+    assert client.post("/api/v2/changes", json=unplaced).status_code == 422
+
+
+def test_changes_unknown_project_or_version(client):
+    missing = change_request()
+    missing["project_id"] = "nope"
+    assert client.post("/api/v2/changes", json=missing).status_code == 404
+    client.post("/api/v2/build", json=spec())
+    assert client.post("/api/v2/changes", json=change_request(base_version=7)).status_code == 404
+
+
+def test_changes_while_busy_are_refused(gw, client):
+    client.post("/api/v2/build", json=spec())
+    listen(gw, client)
+    gw.SESSIONS[client.cookies["sid"]].busy = "Building your app"
+    assert client.post("/api/v2/changes", json=change_request()).status_code == 409
+
+
+def test_bridge_is_added_to_html_only(client):
+    client.post("/api/v2/build", json=spec())
+    page = client.get(f"/p/{PROJECT}/v1/").text
+    assert "mesora:select" in page
+    assert page.index("mesora:select") < page.rindex("</body>")
+    css = client.get(f"/p/{PROJECT}/v1/style.css").text
+    assert "mesora" not in css
