@@ -47,7 +47,7 @@ Out of scope for v2: showing or editing code in the main UI (a hidden export or 
 
 ## Starting point
 
-v2 continues in the team repo `nlp-group-3-prosit-2`, not in a fresh project. What the team knows today:
+v2 continues from the Prosit 2 code, which was copied with its history into this capstone repo, `nlp-group-3-capstone`. Prosit 2 itself stays frozen in `nlp-group-3-prosit-2`. What the team knows today:
 
 - The agent runs on the Claude Agent SDK. The older hand-built `feat/agent-pipeline` branch is archived and should not be built on.
 - Each generated project gets its own SQLite database, and generated code runs in a read-only sandbox with no network access.

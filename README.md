@@ -2,7 +2,9 @@
 
 # Mesora Blocks
 
-**PROSIT 2: Plain-Language API Builder** · ICS554 Natural Language Processing · Ashesi MSc Intelligent Computing Systems · Group 3
+**Capstone: voice-first app builder (Mesora Blocks v2)** · ICS554 Natural Language Processing · Ashesi MSc Intelligent Computing Systems · Group 3
+
+> **Capstone repo.** This capstone builds on our Prosit 2 project, [nlp-group-3-prosit-2](https://github.com/ASU-MICS-2028/nlp-group-3-prosit-2). Its code was copied here with its full history: every commit up to `prosit-2-final` is Prosit 2 work, and everything after it is capstone work. The v2 plan, roles and work packages are in [docs/WORK_ORDER.md](docs/WORK_ORDER.md), and the design rules are in [docs/design/unvibe.md](docs/design/unvibe.md). The sections below still describe Prosit 2 and will be updated as v2 lands.
 
 A non-developer describes a backend in plain words. A team of AI agents built on the **Claude Agent SDK** turns it into a running, tested API with its own SQLite database and a Swagger page to try it out.
 
@@ -335,8 +337,8 @@ These are what let four people build separately and still fit together. **Changi
 ### Setup
 
 ```bash
-git clone https://github.com/ASU-MICS-2028/nlp-group-3-prosit-2.git
-cd nlp-group-3-prosit-2
+git clone https://github.com/ASU-MICS-2028/nlp-group-3-capstone.git
+cd nlp-group-3-capstone
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 docker build -t prosit-sandbox sandbox/
@@ -665,7 +667,7 @@ Settings in Coolify: `REAL_AGENTS_PASSWORD` and `CLAUDE_CODE_OAUTH_TOKEN` (both 
 Traefik only watches the top level of its dynamic folder, so the app writes routes into its own subfolder and a small systemd watcher copies `mesora-*.yaml` files up (and removes them on unpublish). It touches nothing else. Install it once on the server as root:
 
 ```bash
-git clone https://github.com/ASU-MICS-2028/nlp-group-3-prosit-2.git /tmp/mesora && cd /tmp/mesora/deploy && sh install-routes.sh
+git clone https://github.com/ASU-MICS-2028/nlp-group-3-capstone.git /tmp/mesora && cd /tmp/mesora/deploy && sh install-routes.sh
 ```
 
 Merging to `main` redeploys: a GitHub webhook calls Coolify (`/webhooks/source/github/events/manual`, with a shared secret). Or press **Redeploy** in Coolify.
