@@ -810,3 +810,14 @@ def set_settings(body: Settings, request: Request):
     if body.user_name is not None:
         s.user_name = body.user_name.strip()[:60] or "You"
     return _settings(s)
+
+
+# ---------- v2 workspace (WP1) ----------
+# Imported last because server/v2.py uses the sessions and folders defined above.
+from server import v2  # noqa: E402
+
+app.include_router(v2.router)
+
+STUDIO = ROOT / "web" / "dist"   # the built v2 workspace (cd web && npm run build)
+if STUDIO.is_dir():
+    app.mount("/studio", StaticFiles(directory=STUDIO, html=True), name="studio")
