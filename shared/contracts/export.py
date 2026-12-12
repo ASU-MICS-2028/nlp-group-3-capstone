@@ -34,17 +34,46 @@ def write_schemas() -> None:
         (SCHEMA_DIR / f"{name}.json").write_text(render(schema))
 
 
-def write_ts() -> None:
+def for_ts(node, top: bool = True):
+    """Clean a schema for json-schema-to-typescript, so it emits one interface per model and nothing else.
+
+    Pydantic gives every property a "title", which the generator turns into a type alias per field
+    (Id1, Kind2, and an `Entity` string that pushes the real Entity model to `Entity1`). A "$ref"
+    with a sibling "description" becomes a duplicate interface (CheckResult1, CheckResult2, ...).
+    Only the models' own titles are kept.
+    """
+    if isinstance(node, list):
+        return [for_ts(n, top=False) for n in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        return {"$ref": node["$ref"]}
+    out = {}
+    for key, value in node.items():
+        if key == "title" and not top:
+            continue
+        if key in ("$defs", "properties") and isinstance(value, dict):
+            out[key] = {k: for_ts(v, top=(key == "$defs")) for k, v in value.items()}
+        else:
+            out[key] = for_ts(value, top=False)
+    return out
+
+
+def ts_wrapper() -> dict:
     """One wrapper schema whose properties are the contracts, so shared parts become one interface each."""
     defs: dict = {}
     props: dict = {}
     for name, schema in schemas().items():
-        schema = dict(schema)
+        schema = for_ts(dict(schema))
         defs.update(schema.pop("$defs", {}))
         defs[name] = schema
         props[name] = {"$ref": f"#/$defs/{name}"}
-    wrapper = {"title": "Contracts", "type": "object", "properties": props, "required": list(props),
-               "additionalProperties": False, "$defs": defs}
+    return {"title": "Contracts", "type": "object", "properties": props, "required": list(props),
+            "additionalProperties": False, "$defs": defs}
+
+
+def write_ts() -> None:
+    wrapper = ts_wrapper()
     TS_FILE.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "contracts.json"

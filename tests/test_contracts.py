@@ -158,3 +158,32 @@ def test_build_event_travels_inside_the_existing_event():
     ev = BuildEvent.model_validate(load("BuildEvent"))
     wrapped = Event(type="status", agent="build", detail=ev.message, data=ev.model_dump(mode="json"))
     assert BuildEvent.model_validate(wrapped.data) == ev
+
+
+# ---------- TypeScript export ----------
+
+def _walk(node, path=""):
+    if isinstance(node, dict):
+        yield path, node
+        for k, v in node.items():
+            yield from _walk(v, f"{path}/{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _walk(v, f"{path}/{i}")
+
+
+def test_ts_export_keeps_only_model_titles():
+    """Field titles make json2ts emit an alias per field and rename clashing models (Entity -> Entity1)."""
+    from shared.contracts.export import ts_wrapper
+    wrapper = ts_wrapper()
+    titled = {p for p, n in _walk(wrapper) if "title" in n and not p.endswith("/properties")}  # a field named title is fine
+    allowed = {""} | {f"/$defs/{name}" for name in wrapper["$defs"]}
+    assert titled <= allowed, sorted(titled - allowed)
+    assert {"AppSpec", "Entity", "Screen", "CheckResult", "ChangeRequest"} <= set(wrapper["$defs"])
+
+
+def test_ts_export_refs_have_no_siblings():
+    """A $ref next to a description makes json2ts emit duplicates (CheckResult1, CheckResult2, ...)."""
+    from shared.contracts.export import ts_wrapper
+    bad = [p for p, n in _walk(ts_wrapper()) if "$ref" in n and len(n) > 1]
+    assert not bad, bad
