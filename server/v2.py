@@ -1,7 +1,8 @@
 """Workspace v2 endpoints (WP1): build an app from an AppSpec, list its versions, serve its previews.
 
     POST /api/v2/build                          build from a confirmed AppSpec, return the BuildResult
-    POST /api/v2/build/cancel                   stop this session's running build
+    POST /api/v2/build/cancel                   stop this session's running build (or change round)
+    POST /api/v2/changes                        apply one round of changes, return the new BuildResult
     GET  /api/v2/projects/{project_id}/versions  every built version, newest first
     GET  /p/{project_id}/v{n}/{path}             the files of one version, shown in the preview iframe
 
@@ -19,11 +20,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 import server.app as gw   # the gateway: sessions and the workspace folder
 from core.events import Event
-from shared.contracts import AppSpec, BuildEvent, BuildResult
+from shared.contracts import AppSpec, BuildEvent, BuildResult, ChangeRequest
 from shared.mocks import build_engine
 
 router = APIRouter()
@@ -33,6 +34,7 @@ RUNNING: dict[str, asyncio.Task] = {}
 
 PROJECT_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 RESULT_NAME_RE = re.compile(r"v([0-9]+)\.json")
+BRIDGE = Path(__file__).resolve().parent / "static" / "mesora-bridge.js"
 
 # Sent with every preview file. Even when someone opens a preview URL directly in a tab,
 # the browser runs it in a sandbox with no access to the workspace's cookies or storage.
@@ -46,6 +48,17 @@ PREVIEW_HEADERS = {
 def previews_dir() -> Path:
     """The folder that holds every project's built versions."""
     return gw.WORKSPACES / "previews"
+
+
+def with_bridge(page: str) -> str:
+    """Add the bridge script to an HTML page, just before </body> (or at the end if there is none).
+    The bridge answers the workspace's questions about the page, such as which elements are in a box."""
+    # Read every time, so edits to the bridge show up without restarting the gateway.
+    script = "<script>\n" + BRIDGE.read_text() + "\n</script>\n"
+    position = page.lower().rfind("</body>")
+    if position == -1:
+        return page + script
+    return page[:position] + script + page[position:]
 
 
 def make_engine():
@@ -83,10 +96,14 @@ def project_folder(project_id: str) -> Path:
     return folder
 
 
-async def run_build(s, spec: AppSpec) -> BuildResult:
-    """Run the build engine for one session, sending each stage to that session's SSE stream."""
+async def run_engine(s, project_id: str, work) -> BuildResult:
+    """Run one engine job (a build or a change round) for a session.
+
+    work is an async function that takes the on_event callback and returns a BuildResult.
+    Each stage goes to the session's SSE stream; the result is saved as a new version.
+    """
     # The project id of the latest stage, so a failure can be reported against the same project.
-    last_project_id = "unknown"
+    last_project_id = project_id
 
     async def send(build_event: BuildEvent) -> None:
         """Forward one stage to the browser."""
@@ -95,8 +112,7 @@ async def run_build(s, spec: AppSpec) -> BuildResult:
         await s.emit(status_event(build_event))
 
     try:
-        engine = make_engine()
-        result = await engine.build(spec, on_event=send)
+        result = await work(send)
         save_result(result)
         return result
     except Exception as e:
@@ -110,20 +126,17 @@ async def run_build(s, spec: AppSpec) -> BuildResult:
         s.busy = None
 
 
-@router.post("/api/v2/build")
-async def build(spec: AppSpec, request: Request) -> dict:
-    """Build an app from a confirmed AppSpec. Progress streams over SSE; the BuildResult comes back here."""
-    # FastAPI has already checked the body against AppSpec and answered 422 if it doesn't fit.
+async def start_job(request: Request, label: str, project_id: str, work) -> dict:
+    """Run an engine job for this session and wait for its BuildResult.
+    409 if the session is already busy or the job is cancelled; 500 if the engine fails."""
     s = gw.sess(request)
-    if not spec.confirmed:
-        raise HTTPException(422, "The app description has to be confirmed before it can be built")
     if s.busy:
         raise HTTPException(409, f"Busy: {s.busy}")
-    s.busy = "Building your app"
+    s.busy = label
     s.error = None
 
-    # The build runs as its own task, and shield() keeps it going if the browser drops this request.
-    task = asyncio.create_task(run_build(s, spec))
+    # The job runs as its own task, and shield() keeps it going if the browser drops this request.
+    task = asyncio.create_task(run_engine(s, project_id, work))
     RUNNING[request.state.sid] = task
     try:
         result = await asyncio.shield(task)
@@ -131,10 +144,41 @@ async def build(spec: AppSpec, request: Request) -> dict:
         if task.cancelled():
             # The person pressed Cancel.
             raise HTTPException(409, "The build was cancelled")
-        raise  # the browser dropped this request; the build itself carries on
+        raise  # the browser dropped this request; the job itself carries on
     except Exception:
         raise HTTPException(500, s.error)
     return result.model_dump(mode="json")
+
+
+@router.post("/api/v2/build")
+async def build(spec: AppSpec, request: Request) -> dict:
+    """Build an app from a confirmed AppSpec. Progress streams over SSE; the BuildResult comes back here."""
+    # FastAPI has already checked the body against AppSpec and answered 422 if it doesn't fit.
+    if not spec.confirmed:
+        raise HTTPException(422, "The app description has to be confirmed before it can be built")
+
+    async def work(on_event):
+        """Build the app with the engine from the shared factory."""
+        engine = make_engine()
+        return await engine.build(spec, on_event=on_event)
+
+    return await start_job(request, "Building your app", "unknown", work)
+
+
+@router.post("/api/v2/changes")
+async def apply_changes(change: ChangeRequest, request: Request) -> dict:
+    """Apply one round of changes (all pending marks) to a version. Returns the new version's BuildResult."""
+    # FastAPI has already checked the body against ChangeRequest and answered 422 if it doesn't fit.
+    folder = project_folder(change.project_id)
+    if not (folder / f"v{change.base_version}").is_dir():
+        raise HTTPException(404, "No such version")
+
+    async def work(on_event):
+        """Make the next version with the engine from the shared factory."""
+        engine = make_engine()
+        return await engine.apply_changes(change, on_event=on_event)
+
+    return await start_job(request, "Making your changes", change.project_id, work)
 
 
 @router.post("/api/v2/build/cancel")
@@ -188,4 +232,7 @@ def preview_file(project_id: str, version: int, path: str):
         raise HTTPException(404, "No such file")
     if not target.is_file():
         raise HTTPException(404, "No such file")
+    if target.suffix == ".html":
+        page = with_bridge(target.read_text())
+        return HTMLResponse(page, headers=PREVIEW_HEADERS)
     return FileResponse(target, headers=PREVIEW_HEADERS)

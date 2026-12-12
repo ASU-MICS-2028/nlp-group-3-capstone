@@ -18,7 +18,7 @@ Open http://localhost:5173, type anything (or press the record button twice) and
 
 `npm run build` writes `web/dist/`, and the gateway serves it at http://localhost:8000/studio. The old UI stays at `/`.
 
-`npm test` runs the Vitest tests for the stores.
+`npm test` runs the Vitest tests for the stores, the microphone levels and the preview bridge.
 
 `BUILD_STAGE_DELAY` (seconds, default 0.5) slows the mock build engine down between stages, so the timeline can be watched. It has no effect on a real engine.
 
@@ -26,13 +26,30 @@ Open http://localhost:5173, type anything (or press the record button twice) and
 
 | Part | Where | Job |
 | --- | --- | --- |
-| Gateway endpoints | `server/v2.py` | `POST /api/v2/build`, `GET /api/v2/projects/{id}/versions`, `GET /p/{id}/v{n}/{path}` |
+| Gateway endpoints | `server/v2.py` | `POST /api/v2/build`, `POST /api/v2/changes`, `POST /api/v2/build/cancel`, `GET /api/v2/projects/{id}/versions`, `GET /p/{id}/v{n}/{path}` |
+| Preview bridge | `server/static/mesora-bridge.js` | Added to every HTML page under `/p/`. Answers "which `data-mesora-id` elements are inside this box?" over `postMessage` |
 | Build engine | `shared/mocks` factory `build_engine()` | The mock today, WP4's engine later. Writes to `workspace/previews/<id>/v<n>/` |
 | Progress | existing SSE stream `/api/events` | Each `BuildEvent` arrives as `Event(type="status", agent="build", data=<BuildEvent>)` |
-| Stores | `src/stores/` | `build` (progress, versions, which version is shown), `session` (current project, kept across reloads), `recording` (record button and typed text) |
+| Stores | `src/stores/` | `build` (progress, versions, which version is shown), `session` (current project, kept across reloads), `recording` (record button and typed text), `annotations` (marks waiting to be applied) |
 | Contract types | `@contracts` | Imported from `shared/contracts/ts/contracts.ts`, never redefined |
 
 The preview iframe uses `sandbox="allow-scripts allow-forms"` with no `allow-same-origin`, and the gateway sends every preview file with `Content-Security-Policy: sandbox allow-scripts allow-forms`. A generated app can't read the workspace's cookies or session, even when its URL is opened directly.
+
+## Marking changes
+
+On the complete screen, pick a box, a circle or a comment pin, then draw on the preview or tap it. The workspace asks the bridge inside the preview which elements the mark covers (an element counts when at least half of it is inside), names the mark ("Circle on the submit button") and asks what should change. Marks wait until **Apply changes**, which sends one `ChangeRequest` to `POST /api/v2/changes`. That calls `build_engine().apply_changes()`, shows the same four steps over the preview and moves to the new version. A typed change without any marks works too. While marks are waiting, the version pill and earlier versions are locked so the marks can't end up on the wrong version.
+
+Boxes are stored as 0–1 fractions of the whole page (the `Box` contract), so a mark stays on its element when the preview scrolls. `screenshot_url` stays empty for now.
+
+The preview stays sandboxed: the workspace and the bridge only talk through `postMessage`. Both check the message type and the sender (`event.source` is the preview's window, or the page's parent), and the bridge replies only to the origin that said hello.
+
+| Marking (390) | Marking (1440) |
+| --- | --- |
+| ![](../docs/screenshots/wp1-marking-390.png) | ![](../docs/screenshots/wp1-marking-1440.png) |
+
+| Applying | Applied: version 4 with the mock's notice |
+| --- | --- |
+| ![](../docs/screenshots/wp1-applying-1440.png) | ![](../docs/screenshots/wp1-applied-1440.png) |
 
 For now every request builds the example `AppSpec` (`shared/contracts/examples/AppSpec.json`). The voice dialogue that writes a real spec is WP2's job.
 
@@ -46,7 +63,7 @@ Built from the team mockup "Mesora Blocks: From Voice to App" (three phone scree
 | Building (`screens/BuildingScreen.tsx`) | A build is running or just failed | "You said" with Edit, four steps driven by `BuildEvent`, Cancel, and the failed message with Try again |
 | Complete (`screens/CompleteScreen.tsx`) | A version exists | The live app, the version pill (rollback), the ⋮ menu, Copy link, View earlier versions |
 
-Parts of the mockup that wait for other work: upload a screenshot (WP3), the follow-up question card and "Tap to speak" (WP2), Mark what to change and Apply changes (WP1 slice 2), and the account avatar (sign-in, WP5).
+Parts of the mockup that wait for other work: upload a screenshot (WP3), the follow-up question card and "Tap to speak" (WP2), and the account avatar (sign-in, WP5).
 
 **Quality line:** someone who has never seen code can say what they want, watch it get built and use the result, one-handed on a phone.
 
@@ -60,13 +77,15 @@ Parts of the mockup that wait for other work: upload a screenshot (WP3), the fol
 | --- | --- | --- |
 | `--ink` #111111 on `--surface` #ffffff | 18.9:1 | 4.5 |
 | `--ink` on `--page` #f7f7f8 | 17.6:1 | 4.5 |
-| `--ink` on `--brand-soft` #fef1ea ("You said" card) | 17.1:1 | 4.5 |
+| `--ink` on `--brand-soft` #fef1ea ("You said" card, selected mark) | 17.1:1 | 4.5 |
+| `--on-brand` #ffffff on `--ink` (mark number) | 18.9:1 | 4.5 |
+| `--on-brand` on `--brand-ink` (selected mark number) | 5.2:1 | 4.5 |
 | `--muted` #52525b on `--surface` / `--page` / `--brand-soft` | 7.7 / 7.2 / 7.0:1 | 4.5 |
 | `--brand-ink` #c2410c on `--surface` (orange text) | 5.2:1 | 4.5 |
 | `--brand-ink` on `--brand-soft` ("Edit", "Showing") | 4.7:1 | 4.5 |
 | `--on-brand` #ffffff on `--brand` #f26522: mic and arrow icons | 3.15:1 | 3 (graphics) |
 | `--on-brand` on `--brand`: "Try again" label, 19 px bold | 3.15:1 | 3 (large text) |
-| `--brand` on `--surface` (progress marks, focus ring) | 3.15:1 | 3 |
+| `--brand` on `--surface` (progress marks, focus ring, mark outlines) | 3.15:1 | 3 |
 | `--field` #8a8a93 on `--surface` (input and pill edges) | 3.4:1 | 3 |
 | `--danger` #b42318 on `--danger-soft` #fdf0ef | 5.9:1 | 4.5 |
 | `--success` #15803d on `--surface` (shield) | 5.0:1 | 3 |

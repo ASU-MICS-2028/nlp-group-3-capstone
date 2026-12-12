@@ -146,3 +146,62 @@ export function BurstMarks({ className }: { className?: string }) {
     </svg>
   );
 }
+
+// ---------- marking tools (slice 2) ----------
+
+export function BoxToolIcon() {
+  return (
+    <Icon>
+      <rect x="4" y="4" width="16" height="16" rx="2" strokeDasharray="3 3" />
+    </Icon>
+  );
+}
+
+export function CircleToolIcon() {
+  return (
+    <Icon>
+      <circle cx="12" cy="12" r="8.5" />
+    </Icon>
+  );
+}
+
+export function PinIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="currentColor" />
+      <circle cx="12" cy="10" r="2.6" fill="var(--surface)" />
+    </svg>
+  );
+}
+
+export function CommentIcon() {
+  return (
+    <Icon size={22}>
+      <path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z" />
+    </Icon>
+  );
+}
+
+export function PointerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
+      <path d="M5 3l14 7.5-6 1.5-3 6z" fill="var(--brand)" stroke="var(--brand-ink)" strokeWidth="1.2" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CloseIcon() {
+  return (
+    <Icon size={20}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}

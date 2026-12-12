@@ -1,8 +1,9 @@
 // What happens when the person asks for an app. Joins the stores and the gateway.
 import type { AppSpec } from "@contracts";
 import exampleSpec from "@examples/AppSpec.json";
-import { getVersions, postBuild, postCancel } from "./api";
+import { getVersions, postBuild, postCancel, postChanges } from "./api";
 import { closeMicrophone, microphoneProblem, openMicrophone } from "./microphone";
+import { notReadyReason, toChangeRequest, useAnnotations } from "./stores/annotations";
 import { useBuild } from "./stores/build";
 import { useRecording } from "./stores/recording";
 import { useSession } from "./stores/session";
@@ -75,6 +76,42 @@ export async function editRequest(): Promise<void> {
 export function newApp(): void {
   useSession.getState().setProject(null);
   useBuild.getState().reset();
+  useAnnotations.getState().clear();
+}
+
+// "Apply changes": send every pending mark as one change round on the version being shown.
+// The marks are cleared only when the new version is ready, so a failed round loses nothing.
+export async function applyChanges(): Promise<void> {
+  const build = useBuild.getState();
+  const projectId = useSession.getState().projectId;
+  const baseVersion = build.viewing;
+  const marks = useAnnotations.getState();
+  if (build.building || projectId === null || baseVersion === null) {
+    return;
+  }
+  if (notReadyReason(marks) !== null) {
+    return;
+  }
+  const request = toChangeRequest(marks, projectId, baseVersion);
+  marks.chooseTool(null);
+  build.start();
+  currentRun += 1;
+  const run = currentRun;
+  try {
+    const result = await postChanges(request);
+    if (run !== currentRun) {
+      return;
+    }
+    useBuild.getState().finish(result);
+    useAnnotations.getState().clear();
+    await loadVersions();
+  } catch (error) {
+    if (run !== currentRun) {
+      return; // the person cancelled this round: the marks are still there
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    useBuild.getState().fail(message);
+  }
 }
 
 // How long the "Got it" tick shows before the building screen takes over.
