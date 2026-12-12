@@ -1,28 +1,31 @@
 @import "tailwindcss";
-@import "@fontsource/atkinson-hyperlegible-next/400.css";
-@import "@fontsource/atkinson-hyperlegible-next/700.css";
+@import "@fontsource-variable/figtree/wght.css";
 @import "./tokens.css";
 
-/* Remove Tailwind's built-in palette and fonts, so components can only use the tokens. */
+/* Remove Tailwind's built-in palette, fonts, sizes, radii and shadows, so components can only use the tokens. */
 @theme {
   --color-*: initial;
   --font-*: initial;
   --text-*: initial;
   --radius-*: initial;
+  --shadow-*: initial;
 }
 
 /* Tailwind utilities read the tokens: bg-surface, text-muted, rounded-md, p-4 and so on. */
 @theme inline {
-  --color-bg: var(--bg);
+  --color-page: var(--page);
   --color-surface: var(--surface);
-  --color-text: var(--text);
-  --color-muted: var(--text-muted);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
   --color-line: var(--line);
   --color-field: var(--field);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
+  --color-fill: var(--fill);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-softer: var(--brand-softer);
+  --color-on-brand: var(--on-brand);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
@@ -34,20 +37,28 @@
   --text-lg: var(--text-lg);
   --text-lg--line-height: 1.3;
   --text-xl: var(--text-xl);
-  --text-xl--line-height: 1.15;
+  --text-xl--line-height: 1.2;
+  --text-2xl: var(--text-2xl);
+  --text-2xl--line-height: 1.1;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl: var(--text-3xl);
+  --text-3xl--line-height: 1.05;
+  --text-3xl--letter-spacing: -0.025em;
   --spacing: var(--space-unit);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-full: 9999px;
+  --shadow-card: var(--shadow);
 }
 
 @layer base {
   html {
-    background: var(--bg);
-    color: var(--text);
+    background: var(--page);
+    color: var(--ink);
     font-family: var(--font-body);
-    font-size: 100%;
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
   }
   body {
     margin: 0;
@@ -61,18 +72,21 @@
     text-wrap: pretty;
   }
   ::selection {
-    background: var(--accent-soft);
-    color: var(--text);
+    background: var(--brand-softer);
+    color: var(--ink);
   }
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 3px solid var(--brand);
     outline-offset: 2px;
   }
-  button, select, a {
+  button, select, a, summary {
     cursor: pointer;
   }
   button:disabled, select:disabled {
     cursor: not-allowed;
+  }
+  summary::-webkit-details-marker {
+    display: none;
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
