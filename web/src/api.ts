@@ -3,7 +3,8 @@ import type { AppSpec, BuildEvent, BuildResult } from "@contracts";
 
 // FastAPI puts the reason for an error in "detail". Turn any failed response into a readable Error.
 async function errorFrom(response: Response): Promise<Error> {
-  let detail = `The server answered ${response.status}`;
+  // Used when the gateway sent no reason, e.g. it is down and a proxy answered instead.
+  let detail = "We couldn't reach the builder. Check your connection and try again.";
   try {
     const body = await response.json();
     if (typeof body.detail === "string") {

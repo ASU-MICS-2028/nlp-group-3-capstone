@@ -19,6 +19,8 @@ export async function buildApp(_request: string): Promise<void> {
     const result = await postBuild(exampleSpec as unknown as AppSpec);
     useSession.getState().setProject(result.project_id);
     useBuild.getState().finish(result);
+    // The server may hold versions this page hasn't seen (another tab, an earlier visit).
+    await loadVersions();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     useBuild.getState().fail(message);
@@ -35,7 +37,6 @@ export async function loadVersions(): Promise<void> {
     const versions = await getVersions(projectId);
     useBuild.getState().setVersions(versions);
   } catch {
-    // The project is gone (for example the workspace was cleared): start fresh.
-    useBuild.getState().setVersions([]);
+    // The project is gone or the server can't be reached: keep whatever this page already shows.
   }
 }
