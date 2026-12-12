@@ -1,0 +1,41 @@
+/* Design tokens for the Mesora workspace. The only place colours, fonts, sizes, spacing and
+   radii are set: the team design system replaces the values here and nothing else changes.
+   Contrast (WCAG 2.2, calculated): text on bg 16.6:1, text-muted on bg 7.1:1,
+   on-accent on accent 7.1:1, accent on surface 7.1:1, danger on danger-soft 5.9:1,
+   success on surface 6.5:1, field border on bg 4.3:1 (UI parts need 3:1). */
+:root {
+  /* Colour, named by job */
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --text: #11161d;
+  --text-muted: #4a5361;
+  --line: #d5dae1;          /* decoration only, never the edge of a control */
+  --field: #6b7480;         /* edges of inputs and controls */
+  --accent: #0e6170;        /* the record button and nothing else that competes with it */
+  --accent-hover: #0a4c58;
+  --accent-soft: #e3f0f2;
+  --on-accent: #ffffff;
+  --danger: #b42318;        /* failed builds, and the record button while it is listening */
+  --danger-soft: #fdf0ef;
+  --success: #1d6b3a;
+
+  /* Type: Atkinson Hyperlegible Next, drawn for readers with low vision, which suits people
+     who have never used a developer tool. One family, two weights. */
+  --font-body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --text-sm: 0.875rem;   /* 14px, captions only */
+  --text-base: 1.0625rem; /* 17px body */
+  --text-lg: 1.25rem;    /* 20px */
+  --text-xl: 1.75rem;    /* 28px headings */
+
+  /* Spacing: the 4px scale (4, 8, 12, 16, 24, 32, 48, 64) */
+  --space-unit: 4px;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --fast: 150ms;
+}
