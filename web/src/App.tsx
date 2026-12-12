@@ -19,11 +19,12 @@ export function App() {
     return stop;
   }, []);
 
-  if (building || error) {
-    return <BuildingScreen />;
-  }
+  // Once an app exists, change rounds run (and fail) on the complete screen, over the app itself.
   if (hasVersions) {
     return <CompleteScreen />;
+  }
+  if (building || error) {
+    return <BuildingScreen />;
   }
   return <EmptyScreen />;
 }
