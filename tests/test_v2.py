@@ -249,3 +249,126 @@ def test_bridge_is_added_to_html_only(client):
     assert page.index("mesora:select") < page.rindex("</body>")
     css = client.get(f"/p/{PROJECT}/v1/style.css").text
     assert "mesora" not in css
+
+
+# ---------- slice 3: voice ----------
+
+def wav_bytes() -> bytes:
+    """A tenth of a second of silence as a WAV file."""
+    import io
+    import wave
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 1600)
+    return buffer.getvalue()
+
+
+def test_voice_returns_a_transcript_and_plays_back(client):
+    r = client.post("/api/v2/voice", files={"audio": ("note.webm", b"fake-opus-bytes", "audio/webm;codecs=opus")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["transcript"]["provider"] == "mock"
+    assert body["transcript"]["text"]
+    assert body["audio_url"].startswith("/api/v2/voice/") and body["audio_url"].endswith(".webm")
+
+    played = client.get(body["audio_url"])
+    assert played.status_code == 200
+    assert played.content == b"fake-opus-bytes"
+
+
+def test_voice_accepts_wav(client):
+    r = client.post("/api/v2/voice", files={"audio": ("note.wav", wav_bytes(), "audio/wav")})
+    assert r.status_code == 200, r.text
+    assert r.json()["audio_url"].endswith(".wav")
+
+
+def test_voice_rejects_bad_uploads(gw, client, monkeypatch):
+    not_audio = client.post("/api/v2/voice", files={"audio": ("page.html", b"<script>", "text/html")})
+    assert not_audio.status_code == 415
+    empty = client.post("/api/v2/voice", files={"audio": ("note.webm", b"", "audio/webm")})
+    assert empty.status_code == 422
+    missing = client.post("/api/v2/voice")
+    assert missing.status_code == 422
+
+    import server.v2 as v2
+    monkeypatch.setattr(v2, "VOICE_MAX", 10)
+    too_big = client.post("/api/v2/voice", files={"audio": ("note.webm", b"x" * 11, "audio/webm")})
+    assert too_big.status_code == 413
+
+
+def test_voice_reports_a_failed_transcription(client, monkeypatch):
+    import server.v2 as v2
+
+    class BrokenSpeech:
+        async def transcribe(self, audio, language="en"):
+            raise RuntimeError("provider down")
+
+    monkeypatch.setattr(v2, "speech_to_text", lambda: BrokenSpeech())
+    r = client.post("/api/v2/voice", files={"audio": ("note.webm", b"abc", "audio/webm")})
+    assert r.status_code == 502
+    assert "provider down" not in r.text   # no internals in the message
+
+
+def test_voice_playback_is_private_to_the_session(gw, client):
+    url = client.post("/api/v2/voice", files={"audio": ("note.webm", b"mine", "audio/webm")}).json()["audio_url"]
+    with TestClient(gw.app) as other:
+        other.get("/")
+        assert other.get(url).status_code == 404
+
+
+@pytest.mark.parametrize("name", ["..%2f..%2fstate.json", "%2e%2e", "short.webm", "aaaaaaaaaaaaaaaaaaaa.html"])
+def test_voice_playback_blocks_bad_names(client, name):
+    assert client.get(f"/api/v2/voice/{name}").status_code == 404
+
+
+# ---------- slice 3: developer view ----------
+
+def test_developer_view_lists_and_reads_files(client):
+    client.post("/api/v2/build", json=spec())
+    files = client.get(f"/api/v2/projects/{PROJECT}/v1/files")
+    assert files.status_code == 200
+    names = files.json()["files"]
+    assert "index.html" in names and "style.css" in names
+
+    page = client.get(f"/api/v2/projects/{PROJECT}/v1/file", params={"path": "index.html"})
+    assert page.status_code == 200
+    assert "data-mesora-id" in page.json()["content"]
+    assert "MesoraBridge" not in page.json()["content"]   # the code as built, without the preview bridge
+
+
+def test_developer_view_map_is_empty_without_a_python_api(client):
+    client.post("/api/v2/build", json=spec())
+    r = client.get(f"/api/v2/projects/{PROJECT}/v1/map")
+    assert r.status_code == 200
+    assert r.json() == {"nodes": [], "edges": []}
+
+
+def test_developer_view_exports_a_zip(client):
+    import io
+    import zipfile
+    client.post("/api/v2/build", json=spec())
+    r = client.get(f"/api/v2/projects/{PROJECT}/v1/export")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/zip"
+    assert f'filename="{PROJECT}-v1.zip"' in r.headers["content-disposition"]
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert f"{PROJECT}-v1/index.html" in names
+    assert not any("results" in n for n in names)
+
+
+@pytest.mark.parametrize("path", ["../results/v1.json", "..%2fresults%2fv1.json", "/etc/passwd", "../../../etc/passwd", "missing.html"])
+def test_developer_view_blocks_paths_outside_the_version(client, path):
+    client.post("/api/v2/build", json=spec())
+    r = client.get(f"/api/v2/projects/{PROJECT}/v1/file", params={"path": path})
+    assert r.status_code == 404
+
+
+@pytest.mark.parametrize("endpoint", ["files", "map", "export", "file?path=index.html"])
+def test_developer_view_unknown_project_or_version(client, endpoint):
+    client.post("/api/v2/build", json=spec())
+    assert client.get(f"/api/v2/projects/no-such-app/v1/{endpoint}").status_code == 404
+    assert client.get(f"/api/v2/projects/{PROJECT}/v9/{endpoint}").status_code == 404
+    assert client.get(f"/api/v2/projects/..%2f..%2fetc/v1/{endpoint}").status_code == 404

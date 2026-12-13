@@ -4,6 +4,7 @@ import { applyChanges, cancelBuild, newApp } from "../actions";
 import { Header } from "../components/Header";
 import { ChevronDownIcon, HistoryIcon, LinkIcon, MoreIcon } from "../components/Icons";
 import { ChangePanel } from "../components/ChangePanel";
+import { DeveloperView } from "../components/DeveloperView";
 import { Preview } from "../components/Preview";
 import { Steps } from "../components/Steps";
 import { useAnnotations } from "../stores/annotations";
@@ -54,7 +55,9 @@ function VersionPill() {
 // The ⋮ menu: things people do now and then.
 function MoreMenu() {
   const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
   const url = useShownUrl();
+  const [developerOpen, setDeveloperOpen] = useState(false);
 
   function close() {
     menu.current?.removeAttribute("open");
@@ -65,25 +68,44 @@ function MoreMenu() {
     newApp();
   }
 
+  function handleDeveloper() {
+    close();
+    setDeveloperOpen(true);
+  }
+
+  // Back to the ⋮ button, since the menu item that opened the view is hidden again.
+  function handleDeveloperClose() {
+    setDeveloperOpen(false);
+    trigger.current?.focus();
+  }
+
   return (
-    <details ref={menu} className="relative">
-      <summary aria-label="More options"
-        className="flex size-11 list-none items-center justify-center rounded-sm hover:bg-fill">
-        <MoreIcon />
-      </summary>
-      <div className="absolute right-0 z-10 mt-2 flex w-56 flex-col rounded-md border border-line bg-surface p-2 shadow-card">
-        {url ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" onClick={close}
-            className="flex min-h-11 items-center rounded-sm px-3 hover:bg-fill">
-            Open in a new tab
-          </a>
-        ) : null}
-        <button type="button" onClick={handleNewApp}
-          className="flex min-h-11 items-center rounded-sm px-3 text-left hover:bg-fill">
-          Start a new app
-        </button>
-      </div>
-    </details>
+    <>
+      <details ref={menu} className="relative">
+        <summary ref={trigger} aria-label="More options"
+          className="flex size-11 list-none items-center justify-center rounded-sm hover:bg-fill">
+          <MoreIcon />
+        </summary>
+        <div className="absolute right-0 z-10 mt-2 flex w-56 flex-col rounded-md border border-line bg-surface p-2 shadow-card">
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer" onClick={close}
+              className="flex min-h-11 items-center rounded-sm px-3 hover:bg-fill">
+              Open in a new tab
+            </a>
+          ) : null}
+          <button type="button" onClick={handleNewApp}
+            className="flex min-h-11 items-center rounded-sm px-3 text-left hover:bg-fill">
+            Start a new app
+          </button>
+          <button type="button" onClick={handleDeveloper}
+            className="flex min-h-11 items-center rounded-sm px-3 text-left text-muted hover:bg-fill hover:text-ink">
+            For developers
+          </button>
+        </div>
+      </details>
+      {/* Outside the menu: a closed <details> hides everything inside it. */}
+      <DeveloperView open={developerOpen} onClose={handleDeveloperClose} />
+    </>
   );
 }
 

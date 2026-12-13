@@ -18,7 +18,7 @@ const WORDS: Record<Phase, { title: string; hint: string }> = {
   },
   heard: {
     title: "Got it",
-    hint: "Starting on your app now.",
+    hint: "Writing down what you said…",
   },
 };
 

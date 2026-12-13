@@ -1,8 +1,9 @@
-// The microphone, opened only to show how loud the person is speaking.
-// Nothing is recorded or sent anywhere yet: capturing the audio comes with the voice slice,
-// which can reuse this same stream with a MediaRecorder.
+// The microphone: one stream that both records the person and shows how loud they are speaking.
+// Used for the app request on the empty screen and for voice notes on marks, never both at once.
 
 let stream: MediaStream | null = null;
+let recorder: MediaRecorder | null = null;
+let chunks: Blob[] = [];
 let context: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
 let buffer: Uint8Array<ArrayBuffer> | null = null;
@@ -12,12 +13,23 @@ let buffer: Uint8Array<ArrayBuffer> | null = null;
 const FIRST_BIN = 1;
 const LAST_BIN = 24;
 
-// Ask for the microphone and start listening. Throws if the person or the browser says no.
+// Ask for the microphone and start recording. Throws if the person or the browser says no.
 export async function openMicrophone(): Promise<void> {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
     throw new DOMException("No microphone access on this page", "NotSupportedError");
   }
   stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+  // The browser picks the format: webm or ogg in Chrome and Firefox, mp4 in Safari.
+  chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.addEventListener("dataavailable", function keepChunk(event) {
+    if (event.data.size > 0) {
+      chunks.push(event.data);
+    }
+  });
+  recorder.start();
+
   context = new AudioContext();
   // Some browsers start audio paused until the page asks again; without this the bars stay flat.
   await context.resume();
@@ -29,8 +41,32 @@ export async function openMicrophone(): Promise<void> {
   buffer = new Uint8Array(analyser.frequencyBinCount);
 }
 
-// Stop listening and switch the microphone off (the browser's recording light goes out).
+// Stop recording and hand back what was said, then switch the microphone off.
+// Null if nothing was recording.
+export function stopRecording(): Promise<Blob | null> {
+  const active = recorder;
+  if (active === null || active.state === "inactive") {
+    closeMicrophone();
+    return Promise.resolve(null);
+  }
+  return new Promise(function waitForLastChunk(resolve) {
+    // The last chunk arrives just before "stop", so the recording is only complete then.
+    active.addEventListener("stop", function handleStop() {
+      const recording = new Blob(chunks, { type: active.mimeType });
+      closeMicrophone();
+      resolve(recording);
+    }, { once: true });
+    active.stop();
+  });
+}
+
+// Throw any recording away and switch the microphone off (the browser's recording light goes out).
 export function closeMicrophone(): void {
+  if (recorder && recorder.state !== "inactive") {
+    recorder.stop();
+  }
+  recorder = null;
+  chunks = [];
   if (stream) {
     for (const track of stream.getTracks()) {
       track.stop();
@@ -77,17 +113,18 @@ export function bandLevels(data: ArrayLike<number>, bands: number): number[] {
   return levels;
 }
 
-// A plain-words reason the microphone didn't start, with what to do instead.
-export function microphoneProblem(error: unknown): string {
+// A plain-words reason the microphone didn't start, with what to type instead.
+// `typeWhat` names the typing box: "your idea" on the empty screen, "what to change" on a mark.
+export function microphoneProblem(error: unknown, typeWhat = "your idea"): string {
   let name = "";
   if (error instanceof DOMException) {
     name = error.name;
   }
   if (name === "NotAllowedError" || name === "SecurityError") {
-    return "Your browser blocked the microphone. Allow it next to the address bar, or type your idea below.";
+    return `Your browser blocked the microphone. Allow it next to the address bar, or type ${typeWhat} instead.`;
   }
   if (name === "NotFoundError") {
-    return "We couldn’t find a microphone. Type your idea below instead.";
+    return `We couldn’t find a microphone. Type ${typeWhat} instead.`;
   }
-  return "The microphone didn’t start. Type your idea below instead.";
+  return `The microphone didn’t start. Type ${typeWhat} instead.`;
 }

@@ -5,6 +5,12 @@
     POST /api/v2/changes                        apply one round of changes, return the new BuildResult
     GET  /api/v2/projects/{project_id}/versions  every built version, newest first
     GET  /p/{project_id}/v{n}/{path}             the files of one version, shown in the preview iframe
+    POST /api/v2/voice                          transcribe one recording, keep it for playback
+    GET  /api/v2/voice/{name}                    play a recording back (only to the session that made it)
+    GET  /api/v2/projects/{project_id}/v{n}/files    developer view: the files of one version
+    GET  /api/v2/projects/{project_id}/v{n}/file     developer view: one file's text
+    GET  /api/v2/projects/{project_id}/v{n}/map      developer view: the code map (empty without a Python API)
+    GET  /api/v2/projects/{project_id}/v{n}/export   developer view: the version's code as a zip
 
 Build progress goes over the existing SSE stream (/api/events) as
 Event(type="status", agent="build", detail=message, data=<BuildEvent>).
@@ -12,20 +18,25 @@ Event(type="status", agent="build", detail=message, data=<BuildEvent>).
 Files live under the workspace directory:
     workspace/previews/<project_id>/v<n>/           what the build engine wrote
     workspace/previews/<project_id>/results/v<n>.json  the BuildResult of that version
+    workspace/voice/<session id>/<name>                 recordings, kept per session
 """
 import asyncio
+import io
 import os
 import re
+import secrets
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, Response
 
 import server.app as gw   # the gateway: sessions and the workspace folder
+from core.codemap import code_map
 from core.events import Event
 from shared.contracts import AppSpec, BuildEvent, BuildResult, ChangeRequest
-from shared.mocks import build_engine
+from shared.mocks import build_engine, speech_to_text
 
 router = APIRouter()
 
@@ -191,6 +202,26 @@ async def cancel_build(request: Request) -> dict:
     return {"cancelled": True}
 
 
+def version_folder(project_id: str, version: int) -> Path:
+    """The folder of one built version. 404 if the project or the version doesn't exist."""
+    folder = project_folder(project_id) / f"v{version}"
+    if not folder.is_dir():
+        raise HTTPException(404, "No such version")
+    return folder
+
+
+def file_inside(folder: Path, path: str) -> Path:
+    """A file inside folder. 404 if path leaves the folder (.., symlinks, absolute paths) or isn't a file."""
+    # Resolve first, then check the file is still inside the folder.
+    root = folder.resolve()
+    target = (root / path).resolve()
+    if not target.is_relative_to(root):
+        raise HTTPException(404, "No such file")
+    if not target.is_file():
+        raise HTTPException(404, "No such file")
+    return target
+
+
 def version_number(path: Path) -> int:
     """The n in results/v<n>.json, for sorting versions as numbers (v10 after v9)."""
     match = RESULT_NAME_RE.fullmatch(path.name)
@@ -219,20 +250,120 @@ def versions(project_id: str) -> list:
 @router.get("/p/{project_id}/v{version:int}/{path:path}")
 def preview_file(project_id: str, version: int, path: str):
     """Serve one file of one built version. Nothing outside that version's folder can be reached."""
-    folder = project_folder(project_id) / f"v{version}"
-    if not folder.is_dir():
-        raise HTTPException(404, "No such version")
+    folder = version_folder(project_id, version)
     if path == "":
         path = "index.html"
-
-    # Resolve "..", symlinks and absolute paths first, then check the file is still inside the folder.
-    root = folder.resolve()
-    target = (root / path).resolve()
-    if not target.is_relative_to(root):
-        raise HTTPException(404, "No such file")
-    if not target.is_file():
-        raise HTTPException(404, "No such file")
+    target = file_inside(folder, path)
     if target.suffix == ".html":
         page = with_bridge(target.read_text())
         return HTMLResponse(page, headers=PREVIEW_HEADERS)
     return FileResponse(target, headers=PREVIEW_HEADERS)
+
+
+# ---------- voice: one recording in, one Transcript out ----------
+
+VOICE_MAX = 10 * 1024 * 1024  # about ten minutes of browser audio; a request is a minute or two
+# What browsers' MediaRecorder makes (Chrome and Firefox: webm or ogg, Safari: mp4), plus WAV for tests.
+VOICE_TYPES = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a",
+               "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/wave": ".wav"}
+VOICE_NAME_RE = re.compile(r"[A-Za-z0-9_-]{16,32}\.(webm|ogg|m4a|wav)")
+
+
+def voice_dir(request: Request) -> Path:
+    """This session's recordings. Another session's folder is never reachable."""
+    return gw.WORKSPACES / "voice" / request.state.sid
+
+
+@router.post("/api/v2/voice")
+async def voice(request: Request, audio: UploadFile = File(...)) -> dict:
+    """Transcribe one recording with the speech-to-text from the shared factory.
+    Returns the Transcript and the URL to play the recording back (a ChangeItem's audio_url)."""
+    # "audio/webm;codecs=opus" -> "audio/webm"
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if content_type not in VOICE_TYPES:
+        raise HTTPException(415, "That recording isn’t a sound file we can read.")
+    data = await audio.read(VOICE_MAX + 1)
+    if len(data) > VOICE_MAX:
+        raise HTTPException(413, "That recording is too long. Keep it under a few minutes.")
+    if len(data) == 0:
+        raise HTTPException(422, "The recording was empty. Try again, a little closer to the microphone.")
+
+    folder = voice_dir(request)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = secrets.token_urlsafe(16) + VOICE_TYPES[content_type]
+    path = folder / name
+    path.write_bytes(data)
+
+    try:
+        transcript = await speech_to_text().transcribe(path)
+    except Exception:
+        raise HTTPException(502, "We couldn’t make out the recording. Try again, or type it instead.")
+    return {"transcript": transcript.model_dump(mode="json"), "audio_url": f"/api/v2/voice/{name}"}
+
+
+@router.get("/api/v2/voice/{name}")
+def voice_file(name: str, request: Request):
+    """Play back one of this session's recordings."""
+    if not VOICE_NAME_RE.fullmatch(name):
+        raise HTTPException(404, "No such recording")
+    path = voice_dir(request) / name
+    if not path.is_file():
+        raise HTTPException(404, "No such recording")
+    return FileResponse(path, headers={"X-Content-Type-Options": "nosniff"})
+
+
+# ---------- developer view: the code of one version, read-only ----------
+# ponytail: readable by anyone who knows the project id, like the previews themselves.
+# Per-user ownership comes with sign-in (WP5).
+
+def code_files(folder: Path) -> list[Path]:
+    """Every file of a version, skipping the same caches and data as the old workspace."""
+    found = []
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():
+            continue
+        parts = set(path.relative_to(folder).parts)
+        if gw.SKIP & parts:
+            continue
+        found.append(path)
+    return found
+
+
+@router.get("/api/v2/projects/{project_id}/v{version:int}/files")
+def version_files(project_id: str, version: int) -> dict:
+    """The file names of one version, as paths inside it."""
+    folder = version_folder(project_id, version)
+    names = []
+    for path in code_files(folder):
+        names.append(path.relative_to(folder).as_posix())
+    return {"files": names}
+
+
+@router.get("/api/v2/projects/{project_id}/v{version:int}/file")
+def version_file(project_id: str, version: int, path: str) -> dict:
+    """The text of one file of one version."""
+    folder = version_folder(project_id, version)
+    target = file_inside(folder, path)
+    return {"path": path, "content": target.read_text(errors="replace")}
+
+
+@router.get("/api/v2/projects/{project_id}/v{version:int}/map")
+def version_map(project_id: str, version: int) -> dict:
+    """The code map of one version's Python API. Empty when the version has none (the mock makes plain HTML)."""
+    folder = version_folder(project_id, version)
+    if not (folder / "app").is_dir():
+        return {"nodes": [], "edges": []}
+    return code_map(folder)
+
+
+@router.get("/api/v2/projects/{project_id}/v{version:int}/export")
+def version_export(project_id: str, version: int):
+    """Download one version's code as <project>-v<n>.zip."""
+    folder = version_folder(project_id, version)
+    name = f"{project_id}-v{version}"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in code_files(folder):
+            archive.write(path, f"{name}/{path.relative_to(folder).as_posix()}")
+    return Response(buffer.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})

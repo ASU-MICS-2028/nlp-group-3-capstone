@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, type anything (or press the record button twice) and the sample booking app is built and shown in the centre.
+Open http://localhost:5173, type anything (or press the record button, talk, and press it again) and the sample booking app is built and shown in the centre.
 
 `npm run build` writes `web/dist/`, and the gateway serves it at http://localhost:8000/studio. The old UI stays at `/`.
 
@@ -26,7 +26,8 @@ Open http://localhost:5173, type anything (or press the record button twice) and
 
 | Part | Where | Job |
 | --- | --- | --- |
-| Gateway endpoints | `server/v2.py` | `POST /api/v2/build`, `POST /api/v2/changes`, `POST /api/v2/build/cancel`, `GET /api/v2/projects/{id}/versions`, `GET /p/{id}/v{n}/{path}` |
+| Gateway endpoints | `server/v2.py` | `POST /api/v2/build`, `POST /api/v2/changes`, `POST /api/v2/build/cancel`, `GET /api/v2/projects/{id}/versions`, `GET /p/{id}/v{n}/{path}`, `POST /api/v2/voice`, `GET /api/v2/voice/{name}`, and the developer view's `GET /api/v2/projects/{id}/v{n}/files`, `/file`, `/map`, `/export` |
+| Speech-to-text | `shared/mocks` factory `speech_to_text()` | The mock today (it always returns the example transcript), WP2's provider later. Recordings are kept in `workspace/voice/<session>/` |
 | Preview bridge | `server/static/mesora-bridge.js` | Added to every HTML page under `/p/`. Answers "which `data-mesora-id` elements are inside this box?" over `postMessage` |
 | Build engine | `shared/mocks` factory `build_engine()` | The mock today, WP4's engine later. Writes to `workspace/previews/<id>/v<n>/` |
 | Progress | existing SSE stream `/api/events` | Each `BuildEvent` arrives as `Event(type="status", agent="build", data=<BuildEvent>)` |
@@ -51,7 +52,25 @@ The preview stays sandboxed: the workspace and the bridge only talk through `pos
 | --- | --- |
 | ![](../docs/screenshots/wp1-applying-1440.png) | ![](../docs/screenshots/wp1-applied-1440.png) |
 
-For now every request builds the example `AppSpec` (`shared/contracts/examples/AppSpec.json`). The voice dialogue that writes a real spec is WP2's job.
+## Voice
+
+The mic records with the browser's `MediaRecorder` (webm or ogg in Chrome and Firefox, mp4 in Safari) on the same stream that drives the level bars. Pressing it again shows "Got it" while the recording goes to `POST /api/v2/voice`, and the transcript appears in "You said". Edit puts the transcript in the typing box to fix. A blocked microphone, an empty recording or a failed transcription gets a plain message and the typing box.
+
+The same recorder makes voice notes on marks: the mic beside the instruction box records, the transcript is added to that mark's instruction, and the recording becomes the mark's `audio_url` in the `ChangeRequest`, with a player under the box to hear it back. With no mark selected, the note goes into the general change. Apply waits until the note is written down. Recordings are played back only to the session that made them.
+
+| Voice note, listening (390) | Voice note written down (390) |
+| --- | --- |
+| ![](../docs/screenshots/wp1-voice-note-listening-390.png) | ![](../docs/screenshots/wp1-voice-note-390.png) |
+
+## Developer view
+
+"For developers" in the ⋮ menu opens a full-screen, read-only view of the version on screen: its checks (from the version's `BuildResult`), its files, the code map of its Python API (empty for the mock, which makes plain HTML) and **Download code** as a zip. It reads its own v2 endpoints, because the old `/api/files`, `/api/map` and `/api/export` follow the old UI's session project, not v2 versions. The code is shown as built, without the preview bridge. It is a native `<dialog>`, so focus stays inside it and Escape closes it.
+
+| Developer view (1440) | Developer view (390) |
+| --- | --- |
+| ![](../docs/screenshots/wp1-developer-1440.png) | ![](../docs/screenshots/wp1-developer-390.png) |
+
+For now every request builds the example `AppSpec` (`shared/contracts/examples/AppSpec.json`). Turning the transcript into a real spec, with follow-up questions, is WP2's job.
 
 ## Design
 
@@ -63,13 +82,13 @@ Built from the team mockup "Mesora Blocks: From Voice to App" (three phone scree
 | Building (`screens/BuildingScreen.tsx`) | A build is running or just failed | "You said" with Edit, four steps driven by `BuildEvent`, Cancel, and the failed message with Try again |
 | Complete (`screens/CompleteScreen.tsx`) | A version exists | The live app, the version pill (rollback), the ⋮ menu, Copy link, View earlier versions |
 
-Parts of the mockup that wait for other work: upload a screenshot (WP3), the follow-up question card and "Tap to speak" (WP2), and the account avatar (sign-in, WP5).
+Parts of the mockup that wait for other work: upload a screenshot (WP3), the follow-up question card (WP2), and the account avatar (sign-in, WP5).
 
 **Quality line:** someone who has never seen code can say what they want, watch it get built and use the result, one-handed on a phone.
 
 **Logo:** the Mesora mark from the production workspace (`eugene-sew/mesorablocks`, `ui/static/icon.svg`), kept exactly as drawn, gradient included. It is the only gradient in the workspace: the brand mark outranks the unvibe rule.
 
-**Font:** Figtree (variable, self-hosted). It's a friendly geometric sans close to the mockup's look, and it stays clear from the 44 px headline down to 15 px captions. Weights 500 and 700 only.
+**Font:** Figtree (variable, self-hosted). It's a friendly geometric sans close to the mockup's look, and it stays clear from the 44 px headline down to 15 px captions. Weights 500 and 700 only. Code in the developer view uses the system monospace (`--font-code`), so nothing extra is downloaded.
 
 **Colour tokens and contrast (WCAG 2.2, calculated):**
 
@@ -90,6 +109,6 @@ Parts of the mockup that wait for other work: upload a screenshot (WP3), the fol
 | `--danger` #b42318 on `--danger-soft` #fdf0ef | 5.9:1 | 4.5 |
 | `--success` #15803d on `--surface` (shield) | 5.0:1 | 3 |
 
-**Talking to the mic:** the first press asks for the microphone (only to show the sound level; nothing is recorded or sent until the voice slice). While it listens, two rings pulse out of the button, the halo swells with your voice, seven level bars and a timer run under it, the words switch to "Listening…" with a hint on what to say, and Cancel replaces the typing box. The second press shows "Got it" for 0.6 s, then the building screen slides in: "You said" first, then the steps one after another, and each step's tick pops in when it finishes. A blocked or missing microphone gets a plain message above the typing box. Reduced motion turns off the pulse, the swell and the slide-ins; the level bars stay, since they show the mic hears you.
+**Talking to the mic:** the first press asks for the microphone and starts recording. While it listens, two rings pulse out of the button, the halo swells with your voice, seven level bars and a timer run under it, the words switch to "Listening…" with a hint on what to say, and Cancel replaces the typing box. The second press shows "Got it" while the recording is written down (at least 0.6 s), then the building screen slides in: "You said" first, then the steps one after another, and each step's tick pops in when it finishes. A blocked or missing microphone gets a plain message above the typing box. Reduced motion turns off the pulse, the swell and the slide-ins; the level bars stay, since they show the mic hears you.
 
 White on the brand orange is 3.15:1, so orange is never behind small text: only icons, or labels at 19 px bold or larger. Every control is at least 44 px on a phone and has hover, pressed, focus and disabled states. The page has no horizontal scroll at 390 px. The progress ring turns only while a step is running, and stops when reduced motion is on.

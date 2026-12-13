@@ -30,6 +30,8 @@
   /* Type: Figtree, a friendly geometric sans close to the brand's look, that stays clear at
      both the big headline and small captions. One family, two weights (500 and 700). */
   --font-body: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Code in the developer view only: the system's own monospace, nothing to download. */
+  --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-sm: 0.9375rem;   /* 15px captions */
   --text-base: 1.0625rem; /* 17px body */
   --text-lg: 1.1875rem;   /* 19px: bold button labels count as large text */

@@ -1,8 +1,8 @@
 // What the person is saying or typing before it is sent.
-// The microphone is opened only to show the sound level; capturing the audio comes with the voice slice.
 import { create } from "zustand";
 
-// idle: nothing happening. listening: the mic is on. heard: the "Got it" moment before the build starts.
+// idle: nothing happening. listening: the mic is on.
+// heard: "Got it" while the recording is written down, just before the build starts.
 export type Phase = "idle" | "listening" | "heard";
 
 interface RecordingState {
@@ -11,9 +11,10 @@ interface RecordingState {
   micError: string | null;   // why the microphone didn't start, in plain words
   text: string;              // the typed fallback
   lastRequest: string;       // what was last sent, shown back to the person
-  spoken: boolean;           // true if the last request was a recording, not typed text
   startListening: (now: number) => void;
-  finishListening: (now: number) => string;
+  finishListening: () => void;
+  hear: (text: string) => void;
+  failHearing: (message: string) => void;
   cancelListening: () => void;
   settle: () => void;
   setMicError: (message: string | null) => void;
@@ -36,18 +37,24 @@ export const useRecording = create<RecordingState>()((set, get) => ({
   micError: null,
   text: "",
   lastRequest: "",
-  spoken: false,
 
   startListening(now) {
     set({ phase: "listening", startedAt: now, micError: null });
   },
 
-  // Returns what was "heard". Until speech-to-text lands, that is the note and its length.
-  finishListening(now) {
-    const startedAt = get().startedAt ?? now;
-    const heard = `A voice note, ${formatDuration(now - startedAt)}`;
-    set({ phase: "heard", startedAt: null, lastRequest: heard, spoken: true });
-    return heard;
+  // The person pressed the button again: stop the timer while the recording is written down.
+  finishListening() {
+    set({ phase: "heard", startedAt: null });
+  },
+
+  // The recording came back as text: that is what the person asked for.
+  hear(text) {
+    set({ lastRequest: text });
+  },
+
+  // The recording couldn't be written down: back to the start, with the reason.
+  failHearing(message) {
+    set({ phase: "idle", micError: message });
   },
 
   // Throw the recording away and go back to the start.
@@ -74,7 +81,7 @@ export const useRecording = create<RecordingState>()((set, get) => ({
     if (request === "") {
       return "";
     }
-    set({ text: "", lastRequest: request, spoken: false });
+    set({ text: "", lastRequest: request });
     return request;
   },
 }));
