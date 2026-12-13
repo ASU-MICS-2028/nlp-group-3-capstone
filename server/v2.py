@@ -281,12 +281,12 @@ async def voice(request: Request, audio: UploadFile = File(...)) -> dict:
     # "audio/webm;codecs=opus" -> "audio/webm"
     content_type = (audio.content_type or "").split(";")[0].strip().lower()
     if content_type not in VOICE_TYPES:
-        raise HTTPException(415, "That recording isn’t a sound file we can read")
+        raise HTTPException(415, "That recording isn’t a sound file we can read.")
     data = await audio.read(VOICE_MAX + 1)
     if len(data) > VOICE_MAX:
-        raise HTTPException(413, "That recording is too long. Keep it under a few minutes")
+        raise HTTPException(413, "That recording is too long. Keep it under a few minutes.")
     if len(data) == 0:
-        raise HTTPException(422, "The recording was empty. Try again, a little closer to the microphone")
+        raise HTTPException(422, "The recording was empty. Try again, a little closer to the microphone.")
 
     folder = voice_dir(request)
     folder.mkdir(parents=True, exist_ok=True)
@@ -297,7 +297,7 @@ async def voice(request: Request, audio: UploadFile = File(...)) -> dict:
     try:
         transcript = await speech_to_text().transcribe(path)
     except Exception:
-        raise HTTPException(502, "We couldn’t make out the recording. Try again, or type it instead")
+        raise HTTPException(502, "We couldn’t make out the recording. Try again, or type it instead.")
     return {"transcript": transcript.model_dump(mode="json"), "audio_url": f"/api/v2/voice/{name}"}
 
 

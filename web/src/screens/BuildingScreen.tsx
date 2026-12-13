@@ -8,20 +8,14 @@ import { useRecording } from "../stores/recording";
 
 function YouSaid() {
   const lastRequest = useRecording((s) => s.lastRequest);
-  const spoken = useRecording((s) => s.spoken);
   const building = useBuild((s) => s.building);
-
-  let said = `“${lastRequest}”`;
-  if (spoken) {
-    said = lastRequest; // "A voice note": not a quote of the person's words
-  }
 
   return (
     <section className="flex animate-enter items-start gap-3 rounded-md bg-brand-soft p-5">
       <span className="shrink-0"><CheckCircleIcon /></span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h2 className="font-bold">You said:</h2>
-        <p className="text-lg">{said}</p>
+        <p className="text-lg">“{lastRequest}”</p>
       </div>
       {building ? (
         <button type="button" onClick={() => editRequest()}

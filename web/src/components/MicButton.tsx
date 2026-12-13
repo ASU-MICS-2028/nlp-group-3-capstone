@@ -20,9 +20,8 @@ function TickIcon() {
   );
 }
 
-// Minutes and seconds since listening began, counting up.
-function Elapsed() {
-  const startedAt = useRecording((s) => s.startedAt);
+// Minutes and seconds since listening began, counting up. Also used for voice notes on marks.
+export function Elapsed({ startedAt, className = "w-12 text-lg font-bold tabular-nums" }: { startedAt: number | null; className?: string }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(function tick() {
@@ -33,7 +32,7 @@ function Elapsed() {
   if (startedAt === null) {
     return null;
   }
-  return <span className="w-12 text-lg font-bold tabular-nums">{formatDuration(now - startedAt)}</span>;
+  return <span className={className}>{formatDuration(now - startedAt)}</span>;
 }
 
 function buttonLabel(phase: Phase): string {
@@ -48,6 +47,7 @@ function buttonLabel(phase: Phase): string {
 
 export function MicButton() {
   const phase = useRecording((s) => s.phase);
+  const startedAt = useRecording((s) => s.startedAt);
   const listening = phase === "listening";
   const halo = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
@@ -137,7 +137,7 @@ export function MicButton() {
                   className="h-10 w-1.5 origin-center scale-y-[0.15] rounded-full bg-brand" />
               ))}
             </div>
-            <Elapsed />
+            <Elapsed startedAt={startedAt} />
           </>
         ) : null}
       </div>

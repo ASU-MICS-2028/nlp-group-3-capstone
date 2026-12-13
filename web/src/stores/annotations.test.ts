@@ -50,6 +50,56 @@ describe("annotations store", () => {
   });
 });
 
+describe("voice notes", () => {
+  it("writes a voice note into the mark it was started for, with the recording", () => {
+    const store = useAnnotations.getState();
+    store.addMark({ kind: "circle", page: "book", elementIds: ["book.submit-button.1"], box: submitBox });
+    store.setInstruction("change-1", "make it green");
+    store.startVoice(1000);
+    expect(notReadyReason(useAnnotations.getState())).toBe("Finish your voice note first.");
+    // Picking another mark while talking doesn't move the note.
+    store.addMark({ kind: "pin", page: "book", elementIds: ["book.header.1"], box: submitBox });
+    store.writeVoice();
+    store.attachVoice("and bigger", "/api/v2/voice/abc.webm");
+
+    const marks = useAnnotations.getState().marks;
+    expect(marks[0].instruction).toBe("make it green and bigger");
+    expect(marks[0].audioUrl).toBe("/api/v2/voice/abc.webm");
+    expect(marks[1].instruction).toBe("");
+    expect(useAnnotations.getState().voice).toBe("idle");
+    const request = toChangeRequest(useAnnotations.getState(), "fade-lab-bookings", 1);
+    expect(request.items?.[0].audio_url).toBe("/api/v2/voice/abc.webm");
+    expect(request.items?.[1].audio_url).toBe(null);
+  });
+
+  it("writes a voice note into the general change when no mark is selected", () => {
+    const store = useAnnotations.getState();
+    store.startVoice(0);
+    store.attachVoice("add opening hours", "/api/v2/voice/abc.webm");
+    expect(useAnnotations.getState().general).toBe("add opening hours");
+  });
+
+  it("drops a note whose mark was removed while it was written down", () => {
+    const store = useAnnotations.getState();
+    store.addMark({ kind: "box", page: "book", elementIds: [], box: submitBox });
+    store.startVoice(0);
+    store.remove("change-1");
+    store.attachVoice("make it red", "/api/v2/voice/abc.webm");
+    expect(useAnnotations.getState().marks.length).toBe(0);
+    expect(useAnnotations.getState().general).toBe("");
+  });
+
+  it("keeps the reason a note failed until the next one starts", () => {
+    const store = useAnnotations.getState();
+    store.startVoice(0);
+    store.failVoice("The recording was empty.");
+    expect(useAnnotations.getState().voice).toBe("idle");
+    expect(useAnnotations.getState().voiceError).toBe("The recording was empty.");
+    store.startVoice(0);
+    expect(useAnnotations.getState().voiceError).toBe(null);
+  });
+});
+
 describe("toChangeRequest", () => {
   it("builds one round from every mark", () => {
     const store = useAnnotations.getState();
